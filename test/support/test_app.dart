@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:saveup_app/app/router.dart';
 import 'package:saveup_app/app/theme.dart';
 import 'package:saveup_app/core/network/api_client.dart';
+import 'package:saveup_app/core/network/server_warmup.dart';
 import 'package:saveup_app/core/network/session_events.dart';
 import 'package:saveup_app/core/network/token_store.dart';
 import 'package:saveup_app/features/app_version/data/app_version_sources.dart';
@@ -31,6 +32,12 @@ ProviderScope testApp({
             Dio(BaseOptions(baseUrl: baseUrl))..httpClientAdapter = adapter,
       ),
       tokenStoreProvider.overrideWith((Ref ref) => tokenStore),
+      // El calentamiento del backend se prueba aparte
+      // (`test/core/network/server_warmup_test.dart`): en el resto de la suite
+      // el servidor se considera despierto y no hay sondeo extra.
+      backendProbeProvider.overrideWith(
+        (Ref ref) => ({required Duration timeout}) async {},
+      ),
       if (sessionEvents != null)
         sessionEventsProvider.overrideWith((Ref ref) => sessionEvents),
       appVersionReaderProvider.overrideWith((Ref ref) {

@@ -71,8 +71,8 @@ planificados se recalculan localmente durante el arrastre de sliders, con las f�
   Producción siempre HTTPS.
 - Swagger UI y `/v3/api-docs` solo existen en dev: la app no los usa.
 - Si el backend de producción está en un plan que se duerme por inactividad, la primera
-  petición puede tardar decenas de segundos: los timeouts y la UI de carga deben tolerarlo
-  (ver F0).
+  petición puede tardar minutos: el arranque lo absorbe con `serverWarmupProvider` (D12) en
+  lugar de fallar (ver F0).
 - TODO: staging y flavors (no se necesitan para el MVP).
 
 ## Autenticación y sesión
@@ -322,6 +322,14 @@ Un `codigo` desconocido cae en una falla genérica conservando status y `detail`
   (`imputacionesPago[]`, `cambiosResponsabilidad[]`). El botón de adelanto solo aparece en pagos confirmados de
   quien desembolsó con partes a otras personas; el backend sigue siendo quien autoriza. La responsabilidad original
   nunca se edita en la app: los repartos proponen montos sobre el pendiente y todos confirman.
+- **D17 — Arranque tolerante al cold start.** El backend de producción vive en el plan free de
+  Render, que duerme la instancia a los 15 min de inactividad; el primer request puede tardar
+  ~3 min. Antes del chequeo de versión, el splash llama a `serverWarmupProvider.ensureAwake()`,
+  que sondea `GET /` (público, sin token, cualquier estado HTTP cuenta como "arriba") con
+  presupuesto de 4 min y reintentos; pasados 10 s avisa "Despertando el servidor…". Si se agota
+  el presupuesto, se muestra el error con reintento en vez de continuar a ciegas. No cambia el
+  contrato ni agrega endpoints: el keep-alive del servidor se resuelve fuera de la app
+  (`backend/infra/keepalive-worker/`) y esta capa solo cubre el caso residual.
 
 ## Pendientes / fuera del alcance actual
 
