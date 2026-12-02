@@ -219,7 +219,7 @@ Reglas:
   local de apariencia.
 - **El showcase no controla la apariencia (2026-11-17).** `DesignSystemShowcaseScreen`
   renderiza con el tema activo y no tiene selector propio: el único dueño de la preferencia
-  es `Más → Tema` (`features/appearance`). Así no existen dos interruptores de tema con
+  es `≡ → Tema` (`features/appearance`). Así no existen dos interruptores de tema con
   efectos distintos.
 - `ThemeExtension<SaveUpColors>` y `ThemeExtension<SaveUpShadows>` para tokens
   que Material no cubre (sombras duras, borde, colores de categoría/charts).
@@ -262,9 +262,13 @@ disabled, loading, error**, light/dark, semántica y test.
 
 > **Actualización 2026-12-01 (F16, lote 1):** `NeoProgress` gana `tone`
 > (`neutral/bajo/cerca/sobre`) y `trailingLabel`; se agregan `NeoStatCard`,
-> `NeoFilterChip`, `NeoNotificationButton` y `NeoMenuPanel` (sucesor de
-> `NeoMoreMenu`, que se retira en el lote de navegación). Todos están en el
+> `NeoFilterChip`, `NeoNotificationButton` y `NeoMenuPanel`. Todos están en el
 > showcase con tests por estado.
+>
+> **Actualización 2026-12-01 (F16, lote 2):** `NeoMenuPanel` reemplaza a
+> `NeoMoreMenu` como menú de cuenta; `NeoMoreMenu` sigue en la API porque lo usa
+> la hoja de reparto de ahorro. `NeoBottomDestination` pierde `dragSelectable`:
+> ya no hay destinos que no se puedan arrastrar.
 
 Reglas de estilo:
 - El botón primario es amarillo con borde tinta y sombra; el secundario es papel
@@ -276,14 +280,17 @@ Reglas de estilo:
 - Listas densas: borde 1.5 y sombra `sm` para no comer espacio.
 - Diálogos: fondo papel, borde 3, sombra `lg`, botones apilados en mobile.
 
-## 6. Navegación aprobada (Opción B)
+## 6. Navegación aprobada (Opción B, actualizada por F16/D19)
 
 `NeoBottomNav` con 5 destinos:
-`Inicio · Deudas · Plan · Presupuesto · Más`.
+`Inicio · Deudas · Plan · Presupuesto · Metas`.
 
-«Más» abre `NeoMoreMenu` con Metas, Analítica, Reportes, Cuenta y Cerrar sesión.
-La AppBar queda con título + acciones contextuales (filtros, refresh, cuenta).
-No se agrega un séptimo icono al AppBar.
+Los cinco destinos son arrastrables. «Metas» es pantalla del shell (sin botón volver) y ya
+no se abre desde el menú. Las opciones de cuenta viven en el panel lateral `≡`
+(`NeoMenuPanel`), presente en las cinco raíces: Colaboraciones, Analítica, Reportes; ajustes
+(Tema, Cambiar contraseña, Términos y privacidad); y el grupo destructivo (Eliminar cuenta,
+Cerrar sesión), con Design System solo en debug. La campana de notificaciones va a la
+izquierda de `≡` y solo en Inicio. La AppBar queda con título + acciones contextuales.
 
 ## 7. Patrones de datos y finanzas
 
@@ -401,6 +408,7 @@ tests verdes).
 3. **Modo oscuro:** se piensa desde el inicio, con **prioridad al claro**. Los
    tokens se definen por `Brightness` y los átomos se prueban en ambos modos.
 4. **Navegación:** **Opción B** (`Inicio · Deudas · Plan · Presupuesto · Más`).
+   *Superseded el 2026-12-01 por D19 de F16: ver §6 (Metas como destino y menú `≡`).*
 5. **Gráficos:** **`fl_chart`** por costo/calidad; `CustomPainter` solo si un
    detalle brutalista no se logra.
 6. **Ilustraciones:** formas geométricas y dot grid, sin mascotas.

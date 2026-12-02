@@ -14,13 +14,11 @@ class NeoBottomDestination {
     required this.label,
     required this.icon,
     this.selectedIcon,
-    this.dragSelectable = true,
   });
 
   final String label;
   final IconData icon;
   final IconData? selectedIcon;
-  final bool dragSelectable;
 }
 
 /// Barra inferior flotante neo-brutalista con selección controlada por el padre.
@@ -221,10 +219,7 @@ class _NeoBottomNavState extends State<NeoBottomNav> {
     int? destination;
     if (insideNavigationArea && contentWidth > 0) {
       final double itemWidth = contentWidth / widget.destinations.length;
-      final int index = (x / itemWidth).floor();
-      if (widget.destinations[index].dragSelectable) {
-        destination = index;
-      }
+      destination = (x / itemWidth).floor();
     }
 
     if (_previewIndex != destination && mounted) {

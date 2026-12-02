@@ -146,11 +146,6 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
         builder: (_, _) => const CategoriasPresupuestoScreen(),
       ),
       GoRoute(
-        path: AppRoutes.metas,
-        name: 'metas',
-        builder: (_, _) => const MetasScreen(),
-      ),
-      GoRoute(
         path: AppRoutes.colaboraciones,
         name: 'colaboraciones',
         builder: (_, _) => const ColaboracionesScreen(),
@@ -214,6 +209,16 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
             path: AppRoutes.presupuestoConfiguracion,
             name: 'presupuestoConfiguracion',
             builder: (_, _) => const ConfiguracionReglaScreen(),
+          ),
+          GoRoute(
+            path: AppRoutes.metas,
+            name: 'metas',
+            builder: (_, _) => const MetasScreen(),
+          ),
+          GoRoute(
+            path: AppRoutes.movimientos,
+            name: 'movimientos',
+            builder: (_, _) => const MovimientosScreen(),
           ),
         ],
       ),

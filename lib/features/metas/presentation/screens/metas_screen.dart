@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/routes.dart';
+import '../../../../app/widgets/menu_lateral_button.dart';
 import '../../../../core/design_system/design_system.dart';
 import '../../../../core/errors/app_failure.dart';
 import '../../../../core/errors/failure_messages.dart';
@@ -22,7 +23,10 @@ class MetasScreen extends ConsumerWidget {
     final bool accionesEnCurso = ref.watch(metaAccionesProvider).isLoading;
 
     return NeoScaffold(
-      appBar: const NeoAppBar(title: 'Metas de ahorro'),
+      appBar: NeoAppBar(
+        title: 'Metas',
+        actions: const <Widget>[MenuLateralButton()],
+      ),
       body: metas.when(
         loading: () => const NeoLoading(rows: 3),
         error: (Object error, StackTrace stack) => NeoErrorState(

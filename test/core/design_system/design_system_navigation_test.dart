@@ -19,11 +19,7 @@ const List<NeoBottomDestination> _navDestinations = <NeoBottomDestination>[
   ),
   NeoBottomDestination(label: 'Plan', icon: Icons.calendar_month_outlined),
   NeoBottomDestination(label: 'Presupuesto', icon: Icons.pie_chart_outline),
-  NeoBottomDestination(
-    label: 'Más',
-    icon: Icons.grid_view_outlined,
-    dragSelectable: false,
-  ),
+  NeoBottomDestination(label: 'Metas', icon: Icons.savings_outlined),
 ];
 
 Widget _nav({
@@ -59,11 +55,11 @@ void main() {
     expect(find.text('Deudas'), findsOneWidget);
     expect(find.text('Plan'), findsOneWidget);
     expect(find.text('Presupuesto'), findsOneWidget);
-    expect(find.text('Más'), findsOneWidget);
+    expect(find.text('Metas'), findsOneWidget);
 
     await tester.tap(find.text('Deudas'));
     expect(selected, <int>[1]);
-    await tester.tap(find.text('Más'));
+    await tester.tap(find.text('Metas'));
     expect(selected, <int>[1, 4]);
   });
 
@@ -149,22 +145,6 @@ void main() {
           .dx,
       closeTo(tester.getCenter(find.text('Inicio')).dx, 0.1),
     );
-  });
-
-  testWidgets('NeoBottomNav excluye Más del arrastre', (
-    WidgetTester tester,
-  ) async {
-    final List<int> selected = <int>[];
-    await tester.pumpWidget(_nav(selectedIndex: 0, onSelected: selected.add));
-
-    final TestGesture gesture = await tester.startGesture(
-      tester.getCenter(find.text('Inicio')),
-    );
-    await gesture.moveTo(tester.getCenter(find.text('Más')));
-    await tester.pump();
-    await gesture.up();
-
-    expect(selected, isEmpty);
   });
 
   testWidgets('NeoBottomNav cancela una preselección ante cambio externo', (

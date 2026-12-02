@@ -27,6 +27,9 @@ abstract final class AppRoutes {
   /// Alta mínima de movimiento (formulario con sugeridor).
   static const String nuevoMovimiento = '/movimientos/nuevo';
 
+  /// Listado completo de movimientos (F16), dentro del shell.
+  static const String movimientos = '/movimientos';
+
   /// Edición de un movimiento (recibe el `Movimiento` por `extra`).
   static const String editarMovimiento = '/movimientos/editar';
 

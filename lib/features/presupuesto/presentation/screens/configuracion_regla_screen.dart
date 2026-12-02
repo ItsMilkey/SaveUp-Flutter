@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/routes.dart';
+import '../../../../app/widgets/menu_lateral_button.dart';
 import '../../../../core/design_system/design_system.dart';
 import '../../../../core/errors/failure_messages.dart';
 import '../../domain/regla_presupuestaria.dart';
@@ -64,6 +65,7 @@ class _ConfiguracionReglaScreenState
             variant: NeoIconButtonVariant.ghost,
             onPressed: () => context.push(AppRoutes.presupuestoCategorias),
           ),
+          const MenuLateralButton(),
           const SizedBox(width: AppSpacing.xs),
         ],
       ),

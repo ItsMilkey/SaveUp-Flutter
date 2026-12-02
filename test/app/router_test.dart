@@ -1,6 +1,10 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:saveup_app/app/router.dart';
+import 'package:saveup_app/app/routes.dart';
+import 'package:saveup_app/core/design_system/design_system.dart';
 import 'package:saveup_app/core/network/session_events.dart';
 import 'package:saveup_app/core/network/token_store.dart';
 
@@ -121,7 +125,7 @@ void main() {
     expect(find.text('No hay movimientos para estos filtros.'), findsOneWidget);
   });
 
-  testWidgets('Más → Tema abre la pantalla de apariencia con sus previews', (
+  testWidgets('≡ → Tema abre la pantalla de apariencia con sus previews', (
     WidgetTester tester,
   ) async {
     await tokenStore.save(token: 'jwt.abc', refreshToken: 'refresh.xyz');
@@ -143,7 +147,7 @@ void main() {
 
     await tester.pumpWidget(testApp(adapter: adapter, tokenStore: tokenStore));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Más'));
+    await tester.tap(find.byTooltip('Menú'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Tema'));
     await tester.pumpAndSettle();
@@ -264,5 +268,80 @@ void main() {
     // Los tokens quedaron guardados para la próxima sesión.
     final AuthTokens? tokens = await tokenStore.read();
     expect(tokens?.refreshToken, 'refresh.nuevo');
+  });
+
+  testWidgets('/movimientos conserva la nav con Inicio marcado', (
+    WidgetTester tester,
+  ) async {
+    await tokenStore.save(token: 'jwt.abc', refreshToken: 'refresh.xyz');
+    adapter.handler = (options) async {
+      if (options.path.endsWith('/app/version')) {
+        return versionResponse();
+      }
+      if (options.path.endsWith('/usuarios/me')) {
+        return jsonResponse(meBody());
+      }
+      if (options.path.endsWith('/saldos/me')) {
+        return saldoResponse();
+      }
+      if (options.path.endsWith('/movimientos/paginados/me')) {
+        return paginaVaciaResponse();
+      }
+      fail('petición inesperada: ${options.path}');
+    };
+
+    await tester.pumpWidget(testApp(adapter: adapter, tokenStore: tokenStore));
+    await tester.pumpAndSettle();
+
+    final ProviderContainer container = ProviderScope.containerOf(
+      tester.element(find.byType(MaterialApp)),
+    );
+    container.read(routerProvider).go(AppRoutes.movimientos);
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.widget<NeoBottomNav>(find.byType(NeoBottomNav)).selectedIndex,
+      0,
+    );
+  });
+
+  testWidgets('/metas es destino del shell y no muestra botón volver', (
+    WidgetTester tester,
+  ) async {
+    await tokenStore.save(token: 'jwt.abc', refreshToken: 'refresh.xyz');
+    adapter.handler = (options) async {
+      if (options.path.endsWith('/app/version')) {
+        return versionResponse();
+      }
+      if (options.path.endsWith('/usuarios/me')) {
+        return jsonResponse(meBody());
+      }
+      if (options.path.endsWith('/saldos/me')) {
+        return saldoResponse();
+      }
+      if (options.path.endsWith('/movimientos/paginados/me')) {
+        return paginaVaciaResponse();
+      }
+      if (options.path.endsWith('/metas/me')) {
+        return jsonResponse(<Object?>[]);
+      }
+      fail('petición inesperada: ${options.path}');
+    };
+
+    await tester.pumpWidget(testApp(adapter: adapter, tokenStore: tokenStore));
+    await tester.pumpAndSettle();
+
+    final ProviderContainer container = ProviderScope.containerOf(
+      tester.element(find.byType(MaterialApp)),
+    );
+    container.read(routerProvider).go(AppRoutes.metas);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Metas'), findsWidgets);
+    expect(find.byTooltip('Volver'), findsNothing);
+    expect(
+      tester.widget<NeoBottomNav>(find.byType(NeoBottomNav)).selectedIndex,
+      4,
+    );
   });
 }

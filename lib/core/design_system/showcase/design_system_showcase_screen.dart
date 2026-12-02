@@ -635,39 +635,14 @@ class _DesignSystemShowcaseScreenState
                         selectedIcon: Icons.pie_chart,
                       ),
                       NeoBottomDestination(
-                        label: 'Más',
-                        icon: Icons.grid_view_outlined,
-                        selectedIcon: Icons.grid_view,
-                        dragSelectable: false,
+                        label: 'Metas',
+                        icon: Icons.savings_outlined,
+                        selectedIcon: Icons.savings,
                       ),
                     ],
                     selectedIndex: _navIndex,
-                    onSelected: (int index) {
-                      if (index == 4) {
-                        NeoMoreMenu.show(
-                          context,
-                          options: <NeoMoreOption>[
-                            NeoMoreOption(
-                              label: 'Metas',
-                              icon: Icons.savings_outlined,
-                              onTap: () {},
-                            ),
-                            NeoMoreOption(
-                              label: 'Analítica',
-                              icon: Icons.insights_outlined,
-                              onTap: () {},
-                            ),
-                            NeoMoreOption(
-                              label: 'Reportes',
-                              icon: Icons.file_download_outlined,
-                              onTap: () {},
-                            ),
-                          ],
-                        );
-                        return;
-                      }
-                      setState(() => _navIndex = index);
-                    },
+                    onSelected: (int index) =>
+                        setState(() => _navIndex = index),
                   ),
                 ),
                 _section(

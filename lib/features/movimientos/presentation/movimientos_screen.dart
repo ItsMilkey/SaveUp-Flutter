@@ -7,6 +7,7 @@ import 'package:timezone/timezone.dart' as tz;
 
 import '../../../app/config.dart';
 import '../../../app/routes.dart';
+import '../../../app/widgets/menu_lateral_button.dart';
 import '../../../core/design_system/design_system.dart';
 import '../../../core/errors/app_failure.dart';
 import '../../../core/errors/failure_messages.dart';
@@ -88,6 +89,7 @@ class _MovimientosScreenState extends ConsumerState<MovimientosScreen> {
               floating: true,
               snap: true,
               toolbarHeight: 64,
+              actions: <Widget>[MenuLateralButton()],
             ),
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(
