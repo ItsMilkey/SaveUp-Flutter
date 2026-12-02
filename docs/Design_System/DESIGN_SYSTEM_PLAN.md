@@ -236,14 +236,17 @@ disabled, loading, error**, light/dark, semántica y test.
 | `NeoCard` | `child`, `accent`, `onTap`, `elevated` |
 | `NeoButton` | `label`, `onPressed`, `variant` (primary/secondary/ghost/danger), `icon`, `loading`, `expanded` |
 | `NeoIconButton` | `icon`, `tooltip`, `onPressed`, `variant` |
+| `NeoNotificationButton` | `onPressed`, `count`, `tooltip` |
 | `NeoInput` | `controller`, `label`, `hint`, `error`, `helper`, `prefix`, `suffix`, `keyboardType`, `textInputAction`, `inputFormatters` |
 | `NeoBadge` | `label`, `color`, `icon`, `compact` |
 | `NeoChip` | `label`, `selected`, `onSelected` |
+| `NeoFilterChip` | `label`, `icon`, `selected`, `onTap`, `onRemove` |
 | `NeoSegmented` | `values`, `selected`, `onChanged`, `labels` |
 | `NeoSwitch` | `value`, `onChanged`, `label`, `description` |
-| `NeoProgress` | `value`, `color`, `height`, `label` |
+| `NeoProgress` | `value`, `color`, `height`, `label`, `trailingLabel`, `tone` |
 | `NeoListItem` | `leading`, `title`, `subtitle`, `trailing`, `onTap` |
 | `NeoStat` | `label`, `value`, `delta`, `accent`, `icon` |
+| `NeoStatCard` | `label`, `value`, `icon`, `accent`, `progress`, `onTap`, `density` |
 | `NeoMoneyText` | `amount` (`Decimal`), `size`, `signed`, `color` |
 | `NeoEmptyState` | `icon`, `title`, `message`, `action` |
 | `NeoErrorState` | `message`, `onRetry` |
@@ -252,9 +255,16 @@ disabled, loading, error**, light/dark, semántica y test.
 | `NeoScaffold` | `title`, `actions`, `bottomNav`, `body`, `pattern` |
 | `NeoAppBar` / `NeoSliverAppBar` | `title`, `brand`, `centerTitle`, `leading`, `actions`, `floating`, `pinned`, `snap` |
 | `NeoBottomNav` | `destinations`, `selectedIndex`, `onSelected` |
+| `NeoMenuPanel` | `name`, `email`, `avatar`, `options`, `settings`, `destructive` |
 | `NeoChartCard` | `title`, `subtitle`, `legend`, `child`, `empty` |
 | `NeoMonthPicker` | `month`, `onChanged`, `min`, `max` |
 | `NeoFilterBar` | `filters`, `onChanged`, `onClear` |
+
+> **Actualización 2026-12-01 (F16, lote 1):** `NeoProgress` gana `tone`
+> (`neutral/bajo/cerca/sobre`) y `trailingLabel`; se agregan `NeoStatCard`,
+> `NeoFilterChip`, `NeoNotificationButton` y `NeoMenuPanel` (sucesor de
+> `NeoMoreMenu`, que se retira en el lote de navegación). Todos están en el
+> showcase con tests por estado.
 
 Reglas de estilo:
 - El botón primario es amarillo con borde tinta y sombra; el secundario es papel

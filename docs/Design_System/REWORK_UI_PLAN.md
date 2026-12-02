@@ -363,6 +363,10 @@ gasta contexto sin mejorar el resultado.
 
 Estados posibles: `pendiente` → `en curso` → `gate verde` → `cerrada`.
 
+> **F16 (`docs/tareas/F16-inicio-movimientos.md`)** ejecuta la ola 1 (Movimientos) y la ola 2
+> (Inicio) con el esquema aprobado el 2026-12-01, e incluye el cambio de navegación D19 (Metas
+> como destino, menú `≡` y campana). Plan cerrado; lote 1 (design system) en curso.
+
 ---
 
 ## 8. Definición de hecho (por lote)
@@ -392,6 +396,9 @@ Un lote está hecho cuando:
 | F4 · Piloto (3 pantallas) | pendiente | — | — |
 | F5 · Olas siguientes | pendiente | — | — |
 | F6 · Cierre | pendiente | — | — |
+
+> **Nota (2026-12-01):** el plan de F16 está documentado y aprobado; F4 y F5 siguen `pendiente`
+> hasta que sus lotes cierren con gates verdes. F16 no adelanta estado.
 
 **Baseline de deuda visual** (medido en F0):
 
@@ -441,6 +448,8 @@ Un lote está hecho cuando:
 | 2026-11-17 | F2 | Gates: analyze 0 issues · **538/538** (2 tests nuevos: R-4 y reduce-motion). | G0/G1 |
 | 2026-11-17 | F2 | Nota de entorno: el debug APK lanzado standalone se queda en el splash en este emulador; con `flutter run` arranca normal. La verificación se hizo por `flutter run`. | Sin impacto en código |
 | 2026-11-17 | F2 | **F2 cerrada.** Lo que R-2/R-3/R-5 todavía no tocan (componentes y features) es F3 y F4. | Siguiente: F3 (componentes) |
+| 2026-12-01 | — | Plan de **F16** abierto y documentado: Inicio y Movimientos separados, nav con Metas, menú `≡` y campana de actividad. Sin código todavía. | D18/D19 en `CONTEXT.md`; tarea en `docs/tareas/F16-inicio-movimientos.md` |
+| 2026-12-01 | F3 | Lote 1 de F16: `NeoProgress` con tono y porcentaje a la derecha; `NeoStatCard`, `NeoFilterChip`, `NeoMenuPanel` y `NeoNotificationButton` en showcase con tests por estado; goldens de átomos y moléculas regenerados y revisados. | F16; analyze 0 issues · 561/561 |
 
 ---
 

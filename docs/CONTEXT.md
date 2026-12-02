@@ -330,6 +330,22 @@ Un `codigo` desconocido cae en una falla genérica conservando status y `detail`
   el presupuesto, se muestra el error con reintento en vez de continuar a ciegas. No cambia el
   contrato ni agrega endpoints: el keep-alive del servidor se resuelve fuera de la app
   (`backend/infra/keepalive-worker/`) y esta capa solo cubre el caso residual.
+- **D18 — Inicio y Movimientos son pantallas distintas.** `/home` muestra saludo, saldo total,
+  una tarjeta de resumen (meta de ahorro destacada + ingresos del mes) y los movimientos
+  recientes; `/movimientos` (dentro del shell, con volver) concentra el balance del mes, los
+  filtros y la lista paginada. Los agregados son **mensuales**: ingresos y balance salen de
+  `GET /planes/{mes}` (`resumen.ingresoReal`, `gastoRealTotal`, `disponibleReal`), porque el
+  contrato no expone agregados semanales y la app no suma movimientos. El «% gastado» es
+  `gastoRealTotal / ingresoReal` y solo se dibuja cuando hay ingreso. La meta destacada es la de
+  fecha límite futura más próxima; si no hay, la primera con objetivo. Inicio y Movimientos
+  comparten `movimientosProvider` mediante `asegurarInicializado()` para no pisarse.
+- **D19 — Navegación con Metas y menú lateral.** La nav inferior queda en
+  `Inicio · Deudas · Plan · Presupuesto · Metas`; «Más» deja de ser acción y su slot lo ocupa
+  Metas, que pasa a ruta del shell. Las opciones de cuenta y secciones secundarias viven en un
+  panel lateral derecho abierto con `≡` desde las cinco raíces, con cabecera de usuario y grupo
+  destructivo. La campana (solo en Inicio) cuenta la actividad de colaboraciones con la regla
+  `accionRequerida || !leida` y usa una lectura propia de `GET /colaboraciones/actividad/me`
+  (una petición, no el snapshot de cinco). No hay push ni contrato nuevo.
 
 ## Pendientes / fuera del alcance actual
 

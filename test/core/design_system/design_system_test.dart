@@ -180,6 +180,206 @@ void main() {
     expect(progress.value, 0.75);
   });
 
+  testWidgets(
+    'NeoProgress aplica tono, porcentaje a la derecha y color explícito',
+    (WidgetTester tester) async {
+      await tester.pumpWidget(
+        _wrap(
+          const Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              NeoProgress(
+                value: 0.62,
+                tone: NeoProgressTone.bajo,
+                label: 'Bajo',
+                trailingLabel: '62 % gastado',
+              ),
+              NeoProgress(
+                value: 0.91,
+                tone: NeoProgressTone.cerca,
+                label: 'Cerca',
+                trailingLabel: '91 % gastado',
+              ),
+              NeoProgress(
+                value: 1.12,
+                tone: NeoProgressTone.sobre,
+                label: 'Sobre',
+                trailingLabel: '112 % gastado',
+              ),
+              NeoProgress(
+                value: 0.5,
+                color: AppColors.cyan,
+                tone: NeoProgressTone.sobre,
+              ),
+            ],
+          ),
+        ),
+      );
+
+      expect(find.text('62 % gastado'), findsOneWidget);
+      expect(find.text('91 % gastado'), findsOneWidget);
+      expect(find.text('112 % gastado'), findsOneWidget);
+
+      final Finder bars = find.byType(LinearProgressIndicator);
+      expect(
+        tester.widget<LinearProgressIndicator>(bars.at(0)).color,
+        AppColors.green,
+      );
+      expect(
+        tester.widget<LinearProgressIndicator>(bars.at(1)).color,
+        AppColors.orange,
+      );
+      expect(
+        tester.widget<LinearProgressIndicator>(bars.at(2)).color,
+        AppColors.danger,
+      );
+      // El color explícito gana sobre el tono y el valor se recorta a 0..1.
+      expect(
+        tester.widget<LinearProgressIndicator>(bars.at(3)).color,
+        AppColors.cyan,
+      );
+      expect(tester.widget<LinearProgressIndicator>(bars.at(3)).value, 0.5);
+      expect(tester.widget<LinearProgressIndicator>(bars.at(2)).value, 1);
+    },
+  );
+
+  testWidgets('NeoStatCard muestra icono, etiqueta, valor y barra', (
+    WidgetTester tester,
+  ) async {
+    int taps = 0;
+    await tester.pumpWidget(
+      _wrap(
+        NeoStatCard(
+          label: 'Meta de ahorro',
+          icon: Icons.savings_outlined,
+          accent: AppColors.green,
+          value: const Text('Viaje a Japón'),
+          progress: const NeoProgress(value: 0.72, trailingLabel: '72 %'),
+          onTap: () => taps += 1,
+        ),
+      ),
+    );
+
+    expect(find.text('META DE AHORRO'), findsOneWidget);
+    expect(find.text('Viaje a Japón'), findsOneWidget);
+    expect(find.byIcon(Icons.savings_outlined), findsOneWidget);
+    expect(find.text('72 %'), findsOneWidget);
+    expect(find.byType(NeoProgress), findsOneWidget);
+
+    await tester.tap(find.text('Viaje a Japón'));
+    expect(taps, 1);
+  });
+
+  testWidgets('NeoFilterChip alterna activo y ejecuta quitar', (
+    WidgetTester tester,
+  ) async {
+    int taps = 0;
+    int removes = 0;
+    await tester.pumpWidget(
+      _wrap(
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            NeoFilterChip(
+              label: 'Categoría',
+              icon: Icons.category_outlined,
+              onTap: () => taps += 1,
+            ),
+            const SizedBox(width: 8),
+            NeoFilterChip(
+              label: 'Este mes',
+              selected: true,
+              onTap: () {},
+              onRemove: () => removes += 1,
+            ),
+          ],
+        ),
+      ),
+    );
+
+    expect(find.text('Categoría'), findsOneWidget);
+    expect(find.text('Este mes'), findsOneWidget);
+
+    final Finder surfaces = find.byType(NeoSurface);
+    expect(
+      tester.widget<NeoSurface>(surfaces.at(0)).color,
+      SaveUpColors.light.surface,
+    );
+    expect(
+      tester.widget<NeoSurface>(surfaces.at(1)).color,
+      SaveUpColors.light.primary,
+    );
+
+    await tester.tap(find.text('Categoría'));
+    expect(taps, 1);
+
+    await tester.tap(find.byTooltip('Quitar filtro'));
+    expect(removes, 1);
+    expect(taps, 1);
+  });
+
+  testWidgets('NeoNotificationButton muestra el conteo y ejecuta', (
+    WidgetTester tester,
+  ) async {
+    int taps = 0;
+    await tester.pumpWidget(
+      _wrap(
+        NeoNotificationButton(onPressed: () => taps += 1, count: 3),
+      ),
+    );
+
+    expect(find.text('3'), findsOneWidget);
+    await tester.tap(find.byTooltip('Notificaciones, 3 sin leer'));
+    expect(taps, 1);
+
+    await tester.pumpWidget(
+      _wrap(const NeoNotificationButton(onPressed: _noop)),
+    );
+    expect(find.byType(NeoBadge), findsNothing);
+
+    await tester.pumpWidget(
+      _wrap(const NeoNotificationButton(onPressed: _noop, count: 128)),
+    );
+    expect(find.text('99+'), findsOneWidget);
+  });
+
+  testWidgets('los componentes nuevos se renderizan en los tres temas a 2.0', (
+    WidgetTester tester,
+  ) async {
+    for (final ThemeData theme in <ThemeData>[
+      SaveUpTheme.light(),
+      SaveUpTheme.dark(),
+      SaveUpTheme.bold(),
+    ]) {
+      await tester.pumpWidget(
+        _wrap(
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              NeoStatCard(
+                label: 'Resumen',
+                icon: Icons.insights_outlined,
+                value: const Text('42'),
+                progress: const NeoProgress(
+                  value: 0.72,
+                  tone: NeoProgressTone.cerca,
+                  trailingLabel: '72 %',
+                ),
+              ),
+              const SizedBox(height: 8),
+              const NeoFilterChip(label: 'Filtro', selected: true),
+              const SizedBox(height: 8),
+              const NeoNotificationButton(onPressed: _noop, count: 2),
+            ],
+          ),
+          theme: theme,
+          textScaler: const TextScaler.linear(2),
+        ),
+      );
+      expect(tester.takeException(), isNull);
+    }
+  });
+
   testWidgets('las tarjetas respetan las densidades', (
     WidgetTester tester,
   ) async {
@@ -340,4 +540,6 @@ void main() {
     expect(AppMotion.respect(ctx, AppMotion.fast), AppMotion.fast);
   });
 }
+
+void _noop() {}
 
