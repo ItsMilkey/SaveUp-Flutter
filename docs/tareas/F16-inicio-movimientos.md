@@ -96,3 +96,13 @@ sobre la actividad de colaboraciones.
 
 - Implementación solo en frontend; un commit por lote en `rework/ui`, en español, con
   `docs/CONTEXT.md` (D18/D19) y `REWORK_UI_PLAN.md` (§9/§10) actualizados.
+
+## Estado por lote
+
+| Lote | Alcance | Estado |
+|---|---|---|
+| 1 · Design system | `NeoProgress`, `NeoStatCard`, `NeoFilterChip`, `NeoMenuPanel`, `NeoNotificationButton` con showcase, tests y goldens | cerrado (`3b84cbb`) |
+| 2 · Navegación | cinco destinos con Metas, `≡` en las raíces, `/movimientos` en el shell | cerrado (`c676f2b`) |
+| 3 · Inicio | `HomeScreen` en `/home`, saldo, resumen (meta destacada e ingresos), recientes y FAB | cerrado |
+| 4 · Movimientos | balance del mes con «x % gastado», filtros por categoría y fecha, fila con icono | pendiente |
+| 5 · Campana y cierre | `≡` con cabecera de usuario y campana con `GET /colaboraciones/actividad/me` | pendiente |

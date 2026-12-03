@@ -19,6 +19,7 @@ import '../features/deudas/presentation/deuda_form_screen.dart';
 import '../features/deudas/presentation/deudas_screen.dart';
 import '../features/deudas/presentation/simulador_screen.dart';
 import '../features/deudas/domain/deuda.dart';
+import '../features/inicio/presentation/home_screen.dart';
 import '../features/presupuesto/presentation/screens/plan_screen.dart';
 import '../features/presupuesto/presentation/screens/configuracion_regla_screen.dart';
 import '../features/presupuesto/presentation/screens/ejecucion_presupuesto_screen.dart';
@@ -193,7 +194,7 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
           GoRoute(
             path: AppRoutes.home,
             name: 'home',
-            builder: (_, _) => const MovimientosScreen(),
+            builder: (_, _) => const HomeScreen(),
           ),
           GoRoute(
             path: AppRoutes.deudas,

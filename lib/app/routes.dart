@@ -12,7 +12,7 @@ abstract final class AppRoutes {
   /// Creación de cuenta.
   static const String registro = '/registro';
 
-  /// Home provisorio (se reemplaza en F3).
+  /// Inicio real de la app (F16): saludo, saldo, resumen y recientes.
   static const String home = '/home';
 
   /// Cambio de contraseña (sesión activa).

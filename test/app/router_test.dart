@@ -114,15 +114,21 @@ void main() {
       if (options.path.endsWith('/movimientos/paginados/me')) {
         return paginaVaciaResponse();
       }
+      if (options.path.endsWith('/metas/me')) {
+        return jsonResponse(<Object?>[]);
+      }
+      if (options.path.contains('/planes/')) {
+        return planResumenResponse();
+      }
       fail('petición inesperada: ${options.path}');
     };
 
     await tester.pumpWidget(testApp(adapter: adapter, tokenStore: tokenStore));
     await tester.pumpAndSettle();
 
-    // El home real muestra la tarjeta de saldo y el listado (vacío aquí).
-    expect(find.text('Saldo disponible'), findsOneWidget);
-    expect(find.text('No hay movimientos para estos filtros.'), findsOneWidget);
+    // El inicio real muestra la tarjeta de saldo y el resumen mensual.
+    expect(find.text('Saldo total'), findsOneWidget);
+    expect(find.text('Aún no registras movimientos.'), findsOneWidget);
   });
 
   testWidgets('≡ → Tema abre la pantalla de apariencia con sus previews', (
@@ -142,6 +148,12 @@ void main() {
       if (options.path.endsWith('/movimientos/paginados/me')) {
         return paginaVaciaResponse();
       }
+      if (options.path.endsWith('/metas/me')) {
+        return jsonResponse(<Object?>[]);
+      }
+      if (options.path.contains('/planes/')) {
+        return planResumenResponse();
+      }
       fail('petición inesperada: ${options.path}');
     };
 
@@ -160,7 +172,7 @@ void main() {
     );
     await tester.tap(find.byTooltip('Volver'));
     await tester.pumpAndSettle();
-    expect(find.text('Saldo disponible'), findsOneWidget);
+    expect(find.text('Saldo total'), findsOneWidget);
   });
 
   testWidgets('evento "sesión expirada" va al login con aviso', (
@@ -181,6 +193,12 @@ void main() {
       if (options.path.endsWith('/movimientos/paginados/me')) {
         return paginaVaciaResponse();
       }
+      if (options.path.endsWith('/metas/me')) {
+        return jsonResponse(<Object?>[]);
+      }
+      if (options.path.contains('/planes/')) {
+        return planResumenResponse();
+      }
       fail('petición inesperada: ${options.path}');
     };
 
@@ -188,7 +206,7 @@ void main() {
       testApp(adapter: adapter, tokenStore: tokenStore, sessionEvents: events),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Saldo disponible'), findsOneWidget);
+    expect(find.text('Saldo total'), findsOneWidget);
 
     // El interceptor avisó: venció la sesión.
     events.emitExpired();
@@ -216,7 +234,7 @@ void main() {
 
     // La ruta de login es la única accesible sin sesión.
     expect(find.text('Inicia sesión'), findsWidgets);
-    expect(find.text('Saldo disponible'), findsNothing);
+    expect(find.text('Saldo total'), findsNothing);
   });
 
   testWidgets('login exitoso: /usuarios/login → home', (
@@ -242,6 +260,12 @@ void main() {
       if (options.path.endsWith('/movimientos/paginados/me')) {
         return paginaVaciaResponse();
       }
+      if (options.path.endsWith('/metas/me')) {
+        return jsonResponse(<Object?>[]);
+      }
+      if (options.path.contains('/planes/')) {
+        return planResumenResponse();
+      }
       fail('petición inesperada: ${options.path}');
     };
 
@@ -264,7 +288,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // El router debe reaccionar a la sesión autenticada y llevar a home.
-    expect(find.text('Saldo disponible'), findsOneWidget);
+    expect(find.text('Saldo total'), findsOneWidget);
     // Los tokens quedaron guardados para la próxima sesión.
     final AuthTokens? tokens = await tokenStore.read();
     expect(tokens?.refreshToken, 'refresh.nuevo');
@@ -286,6 +310,12 @@ void main() {
       }
       if (options.path.endsWith('/movimientos/paginados/me')) {
         return paginaVaciaResponse();
+      }
+      if (options.path.endsWith('/metas/me')) {
+        return jsonResponse(<Object?>[]);
+      }
+      if (options.path.contains('/planes/')) {
+        return planResumenResponse();
       }
       fail('petición inesperada: ${options.path}');
     };
@@ -324,6 +354,9 @@ void main() {
       }
       if (options.path.endsWith('/metas/me')) {
         return jsonResponse(<Object?>[]);
+      }
+      if (options.path.contains('/planes/')) {
+        return planResumenResponse();
       }
       fail('petición inesperada: ${options.path}');
     };

@@ -1,6 +1,9 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:saveup_app/app/router.dart';
+import 'package:saveup_app/app/routes.dart';
 import 'package:saveup_app/core/network/token_store.dart';
 import 'package:saveup_app/features/movimientos/domain/movimiento_tipo.dart';
 
@@ -45,8 +48,13 @@ void main() {
     tokenStore.save(token: 'jwt.vigente', refreshToken: 'refresh.vigente');
   });
 
-  Future<void> abrirHome(WidgetTester tester) async {
+  Future<void> abrirMovimientos(WidgetTester tester) async {
     await tester.pumpWidget(testApp(adapter: adapter, tokenStore: tokenStore));
+    await tester.pumpAndSettle();
+    final ProviderContainer container = ProviderScope.containerOf(
+      tester.element(find.byType(MaterialApp)),
+    );
+    container.read(routerProvider).go(AppRoutes.movimientos);
     await tester.pumpAndSettle();
   }
 
@@ -54,6 +62,12 @@ void main() {
     WidgetTester tester,
   ) async {
     adapter.handler = (RequestOptions options) async {
+      if (options.path.endsWith('/metas/me')) {
+        return jsonResponse(<Object?>[]);
+      }
+      if (options.path.contains('/planes/')) {
+        return planResumenResponse();
+      }
       if (options.path.endsWith('/app/version')) {
         return versionResponse();
       }
@@ -87,7 +101,7 @@ void main() {
       fail('petición inesperada: ${options.path}');
     };
 
-    await abrirHome(tester);
+    await abrirMovimientos(tester);
 
     // Saldo y monto del movimiento de gasto (mismo valor, ambos visibles).
     expect(find.text(r'-$12.500'), findsNWidgets(2));
@@ -106,6 +120,12 @@ void main() {
     WidgetTester tester,
   ) async {
     adapter.handler = (RequestOptions options) async {
+      if (options.path.endsWith('/metas/me')) {
+        return jsonResponse(<Object?>[]);
+      }
+      if (options.path.contains('/planes/')) {
+        return planResumenResponse();
+      }
       if (options.path.endsWith('/app/version')) {
         return versionResponse();
       }
@@ -145,7 +165,7 @@ void main() {
       fail('petición inesperada: ${options.path}');
     };
 
-    await abrirHome(tester);
+    await abrirMovimientos(tester);
     expect(find.text('Movimiento 1'), findsOneWidget);
     expect(find.text('Once'), findsNothing);
 
@@ -169,6 +189,12 @@ void main() {
     WidgetTester tester,
   ) async {
     adapter.handler = (RequestOptions options) async {
+      if (options.path.endsWith('/metas/me')) {
+        return jsonResponse(<Object?>[]);
+      }
+      if (options.path.contains('/planes/')) {
+        return planResumenResponse();
+      }
       if (options.path.endsWith('/app/version')) {
         return versionResponse();
       }
@@ -196,7 +222,7 @@ void main() {
       fail('petición inesperada: ${options.path}');
     };
 
-    await abrirHome(tester);
+    await abrirMovimientos(tester);
     expect(find.text('Cargando movimientos…'), findsNothing);
 
     await tester.tap(find.byType(DropdownButton<MovimientoTipo>));
@@ -228,6 +254,12 @@ void main() {
   ) async {
     int saldoLlamadas = 0;
     adapter.handler = (RequestOptions options) async {
+      if (options.path.endsWith('/metas/me')) {
+        return jsonResponse(<Object?>[]);
+      }
+      if (options.path.contains('/planes/')) {
+        return planResumenResponse();
+      }
       if (options.path.endsWith('/app/version')) {
         return versionResponse();
       }
@@ -295,7 +327,7 @@ void main() {
       fail('petición inesperada: ${options.method} ${options.path}');
     };
 
-    await abrirHome(tester);
+    await abrirMovimientos(tester);
     expect(find.text('Supermercado'), findsOneWidget);
 
     await tester.tap(find.text('Supermercado'));
@@ -339,6 +371,12 @@ void main() {
     int saldoLlamadas = 0;
     bool eliminado = false;
     adapter.handler = (RequestOptions options) async {
+      if (options.path.endsWith('/metas/me')) {
+        return jsonResponse(<Object?>[]);
+      }
+      if (options.path.contains('/planes/')) {
+        return planResumenResponse();
+      }
       if (options.path.endsWith('/app/version')) {
         return versionResponse();
       }
@@ -368,7 +406,7 @@ void main() {
       fail('petición inesperada: ${options.method} ${options.path}');
     };
 
-    await abrirHome(tester);
+    await abrirMovimientos(tester);
     expect(find.text('Supermercado'), findsOneWidget);
 
     await tester.drag(find.text('Supermercado'), const Offset(-600, 0));

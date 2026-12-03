@@ -4,6 +4,7 @@ import 'package:decimal/decimal.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:saveup_app/core/errors/app_failure.dart';
+import 'package:saveup_app/core/time/calendar_date.dart';
 import 'package:saveup_app/features/movimientos/data/dio_movimientos_repository.dart';
 import 'package:saveup_app/features/movimientos/data/dio_saldos_repository.dart';
 import 'package:saveup_app/features/movimientos/domain/movimiento.dart';
@@ -128,6 +129,44 @@ void main() {
       );
     },
   );
+
+  test('setCategoria conserva fechas y tipo y vuelve a la página 0', () async {
+    final MovimientosController controller = container.read(
+      movimientosProvider.notifier,
+    );
+    final Future<void> inicial = controller.inicializar();
+    movimientos.requests[0].completer.complete(pagina(1));
+    await inicial;
+
+    controller.setDesde(CalendarDate(2026, 1, 1));
+    controller.setHasta(CalendarDate(2026, 1, 31));
+    controller.setTipo(MovimientoTipo.gastoGeneral);
+    controller.setCategoria(7);
+
+    final MovimientoFiltro filtro = movimientos.requests.last.filtro;
+    expect(movimientos.requests.last.page, 0);
+    expect(filtro.categoriaId, 7);
+    expect(filtro.desde, CalendarDate(2026, 1, 1));
+    expect(filtro.hasta, CalendarDate(2026, 1, 31));
+    expect(filtro.tipo, MovimientoTipo.gastoGeneral);
+
+    controller.setCategoria(null);
+    expect(movimientos.requests.last.filtro.categoriaId, isNull);
+    expect(movimientos.requests.last.filtro.desde, CalendarDate(2026, 1, 1));
+  });
+
+  test('asegurarInicializado no repite la carga si ya hay datos', () async {
+    final MovimientosController controller = container.read(
+      movimientosProvider.notifier,
+    );
+    final Future<void> inicial = controller.asegurarInicializado();
+    expect(movimientos.requests, hasLength(1));
+    movimientos.requests[0].completer.complete(pagina(1));
+    await inicial;
+
+    await controller.asegurarInicializado();
+    expect(movimientos.requests, hasLength(1));
+  });
 
   test('refresh más reciente invalida una página pendiente', () async {
     final MovimientosController controller = container.read(

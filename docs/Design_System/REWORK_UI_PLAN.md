@@ -451,6 +451,7 @@ Un lote está hecho cuando:
 | 2026-12-01 | — | Plan de **F16** abierto y documentado: Inicio y Movimientos separados, nav con Metas, menú `≡` y campana de actividad. Sin código todavía. | D18/D19 en `CONTEXT.md`; tarea en `docs/tareas/F16-inicio-movimientos.md` |
 | 2026-12-01 | F3 | Lote 1 de F16: `NeoProgress` con tono y porcentaje a la derecha; `NeoStatCard`, `NeoFilterChip`, `NeoMenuPanel` y `NeoNotificationButton` en showcase con tests por estado; goldens de átomos y moléculas regenerados y revisados. | F16; analyze 0 issues · 561/561 |
 | 2026-12-01 | F3 | Lote 2 de F16: nav `Inicio · Deudas · Plan · Presupuesto · Metas`, `≡` en las cinco raíces, `/movimientos` en el shell, Metas sin botón volver y `dragSelectable` retirado; golden de navegación regenerado y revisado. | F16; D19; analyze 0 issues · suite en verde |
+| 2026-12-03 | F4 | Lote 3 de F16: `HomeScreen` nuevo en `/home` (saludo, saldo total, meta destacada + ingresos del mes desde `GET /planes/{mes}`, cinco recientes con «Ver todos», FAB «Nuevo»); `MovimientosScreen` queda en `/movimientos` y ambos comparten `movimientosProvider` con `asegurarInicializado()`. `MovimientoFila` y `SaludoInicio` extraídos; el filtro conserva `categoriaId`. | F16; D18; analyze 0 issues · 574/574 |
 
 ---
 

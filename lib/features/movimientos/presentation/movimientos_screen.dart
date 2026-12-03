@@ -2,33 +2,23 @@ import 'package:decimal/decimal.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
-import 'package:timezone/timezone.dart' as tz;
 
 import '../../../app/config.dart';
 import '../../../app/routes.dart';
 import '../../../app/widgets/menu_lateral_button.dart';
+import '../../../app/widgets/saludo_inicio.dart';
 import '../../../core/design_system/design_system.dart';
-import '../../../core/errors/app_failure.dart';
 import '../../../core/errors/failure_messages.dart';
-import '../../../core/money/money.dart';
 import '../../../core/time/calendar_date.dart';
-import '../../../core/time/time_zones.dart';
-import '../../auth/domain/auth_session.dart';
-import '../../auth/presentation/auth_controllers.dart';
 import '../domain/movimiento.dart';
 import '../domain/movimiento_filtro.dart';
 import '../domain/movimiento_tipo.dart';
 import 'movimiento_labels.dart';
 import 'movimientos_controller.dart';
+import 'widgets/movimiento_fila.dart';
 
-/// Solo los movimientos generales son editables/eliminables (el backend
-/// responde 409 para deudas, metas o abonos automáticos).
-bool movimientoEditable(Movimiento movimiento) =>
-    movimiento.tipo == MovimientoTipo.ingresoGeneral ||
-    movimiento.tipo == MovimientoTipo.gastoGeneral;
-
-/// Home real (primer slice de F3): saldo, filtros y movimientos paginados.
+/// Listado completo de movimientos (`/movimientos`): saldo, filtros y lista
+/// paginada. El Inicio real es `HomeScreen`.
 class MovimientosScreen extends ConsumerStatefulWidget {
   const MovimientosScreen({super.key});
 
@@ -37,8 +27,6 @@ class MovimientosScreen extends ConsumerStatefulWidget {
 }
 
 class _MovimientosScreenState extends ConsumerState<MovimientosScreen> {
-  static final DateFormat _fechaVisible = DateFormat('dd-MM-yyyy');
-
   final ScrollController _scroll = ScrollController();
 
   @override
@@ -46,7 +34,7 @@ class _MovimientosScreenState extends ConsumerState<MovimientosScreen> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
-        ref.read(movimientosProvider.notifier).inicializar();
+        ref.read(movimientosProvider.notifier).asegurarInicializado();
       }
     });
     _scroll.addListener(_alAcercarseAlFinal);
@@ -100,7 +88,7 @@ class _MovimientosScreenState extends ConsumerState<MovimientosScreen> {
               ),
               sliver: SliverList(
                 delegate: SliverChildListDelegate(<Widget>[
-                  const _Saludo(),
+                  const SaludoInicio(),
                   const SizedBox(height: AppSpacing.md),
                   _TarjetaSaldo(estado: estado),
                   const SizedBox(height: AppSpacing.lg),
@@ -156,7 +144,7 @@ class _MovimientosScreenState extends ConsumerState<MovimientosScreen> {
       for (final Movimiento movimiento in estado.items)
         Padding(
           padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-          child: _MovimientoFila(movimiento: movimiento),
+          child: MovimientoFila(movimiento: movimiento),
         ),
       if (estado.cargandoMas)
         const Padding(
@@ -172,50 +160,6 @@ class _MovimientosScreenState extends ConsumerState<MovimientosScreen> {
           ),
         ),
     ];
-  }
-
-  /// Formato local (America/Santiago) de la fecha del movimiento.
-  static String fechaLocal(DateTime instant) {
-    final tz.TZDateTime local = tz.TZDateTime.from(instant, businessTimeZone);
-    return _fechaVisible.format(local);
-  }
-}
-
-/// Saludo personalizado sobre la tarjeta de saldo.
-class _Saludo extends ConsumerWidget {
-  const _Saludo();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final AuthSession session = ref.watch(authSessionProvider);
-    if (session is! SessionAuthenticated) {
-      return const SizedBox.shrink();
-    }
-    final String nombre = session.user.nombre.trim();
-    if (nombre.isEmpty) {
-      return const SizedBox.shrink();
-    }
-    final SaveUpColors colors = Theme.of(context).extension<SaveUpColors>()!;
-    return Text.rich(
-      TextSpan(
-        children: <InlineSpan>[
-          TextSpan(
-            text: '¡Hola, ',
-            style: AppTypography.display(size: 26, color: colors.ink),
-          ),
-          TextSpan(
-            text: nombre,
-            style: AppTypography.display(size: 26, color: colors.tertiary),
-          ),
-          TextSpan(
-            text: '!',
-            style: AppTypography.display(size: 26, color: colors.ink),
-          ),
-        ],
-      ),
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-    );
   }
 }
 
@@ -474,82 +418,6 @@ class _Filtros extends ConsumerWidget {
   }
 }
 
-class _MovimientoFila extends ConsumerWidget {
-  const _MovimientoFila({required this.movimiento});
-
-  final Movimiento movimiento;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final bool editable = movimientoEditable(movimiento);
-    final ThemeData theme = Theme.of(context);
-    final SaveUpColors colors = theme.extension<SaveUpColors>()!;
-    final bool negativo = movimiento.monto < Decimal.zero;
-
-    return Dismissible(
-      key: ValueKey<String>('movimiento-${movimiento.id}'),
-      direction: editable ? DismissDirection.endToStart : DismissDirection.none,
-      background: Container(
-        alignment: Alignment.centerRight,
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
-        decoration: BoxDecoration(
-          color: theme.colorScheme.error,
-          borderRadius: AppRadii.mdAll,
-        ),
-        child: Icon(Icons.delete_outline, color: theme.colorScheme.onError),
-      ),
-      confirmDismiss: (_) => _confirmarEliminar(context, ref),
-      child: _MovimientoTile(
-        movimiento: movimiento,
-        negativo: negativo,
-        colors: colors,
-        onTap: editable ? () => _abrirEdicion(context, ref) : null,
-      ),
-    );
-  }
-
-  Future<void> _abrirEdicion(BuildContext context, WidgetRef ref) async {
-    final Object? resultado = await context.push<Object?>(
-      AppRoutes.editarMovimiento,
-      extra: movimiento,
-    );
-    if (resultado is Movimiento) {
-      ref
-          .read(movimientosProvider.notifier)
-          .aplicarMovimientoActualizado(resultado);
-    }
-  }
-
-  Future<bool> _confirmarEliminar(BuildContext context, WidgetRef ref) async {
-    final bool? confirmado = await NeoConfirmDialog.show(
-      context,
-      title: '¿Eliminar movimiento?',
-      message:
-          '"${movimiento.descripcion}" por '
-          '${Money.formatClp(movimiento.monto)}. Esta acción no se puede '
-          'deshacer.',
-      confirmLabel: 'Eliminar',
-      destructive: true,
-    );
-    if (confirmado != true) {
-      return false;
-    }
-
-    final AppFailure? failure = await ref
-        .read(movimientosProvider.notifier)
-        .eliminarMovimiento(movimiento);
-    if (failure != null && context.mounted) {
-      NeoSnackbar.show(
-        context,
-        failureMessage(failure),
-        tone: NeoSnackbarTone.danger,
-      );
-      return false;
-    }
-    return true;
-  }
-}
-
 class _SinMovimientos extends StatelessWidget {
   const _SinMovimientos({
     required this.filtrosActivos,
@@ -610,51 +478,3 @@ class _SinMovimientos extends StatelessWidget {
   }
 }
 
-class _MovimientoTile extends StatelessWidget {
-  const _MovimientoTile({
-    required this.movimiento,
-    required this.negativo,
-    required this.colors,
-    this.onTap,
-  });
-
-  final Movimiento movimiento;
-  final bool negativo;
-  final SaveUpColors colors;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final String categoria =
-        movimiento.categoria?.nombre ?? tipoMovimientoLabel(movimiento.tipo);
-    final Color tone = negativo ? colors.negativeText : colors.positiveText;
-
-    return NeoListItem(
-      density: AppDensity.list,
-      onTap: onTap,
-      accent: tone,
-      leading: Container(
-        width: 34,
-        height: 34,
-        decoration: BoxDecoration(
-          color: colors.surfaceAlt,
-          borderRadius: AppRadii.smAll,
-          border: Border.all(color: colors.border, width: AppBorders.thin),
-        ),
-        child: Icon(
-          negativo ? Icons.south_east : Icons.north_east,
-          size: 18,
-          color: tone,
-        ),
-      ),
-      title: movimiento.descripcion,
-      subtitle:
-          '${_MovimientosScreenState.fechaLocal(movimiento.fecha)} · $categoria',
-      trailing: NeoMoneyText(
-        amount: movimiento.monto,
-        size: NeoMoneySize.title,
-        tone: negativo ? NeoMoneyTone.expense : NeoMoneyTone.income,
-      ),
-    );
-  }
-}

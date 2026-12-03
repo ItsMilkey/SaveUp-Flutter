@@ -1,0 +1,114 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../app/config.dart';
+import '../../../app/routes.dart';
+import '../../../app/widgets/menu_lateral_button.dart';
+import '../../../app/widgets/saludo_inicio.dart';
+import '../../../core/design_system/design_system.dart';
+import '../../metas/presentation/controllers/metas_controller.dart';
+import '../../movimientos/presentation/movimientos_controller.dart';
+import '../../presupuesto/domain/plan_mensual.dart';
+import '../../presupuesto/presentation/controllers/resumen_mes_controller.dart';
+import 'widgets/movimientos_recientes.dart';
+import 'widgets/tarjeta_saldo_total.dart';
+import 'widgets/tarjetas_resumen.dart';
+
+/// Inicio real de la app (`/home`, D18).
+///
+/// Saludo, saldo total, resumen del mes (meta destacada + ingresos) y los
+/// movimientos recientes. La lista completa vive en `/movimientos`.
+class HomeScreen extends ConsumerStatefulWidget {
+  const HomeScreen({super.key});
+
+  @override
+  ConsumerState<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends ConsumerState<HomeScreen> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        ref.read(movimientosProvider.notifier).asegurarInicializado();
+      }
+    });
+  }
+
+  Future<void> _refrescar() async {
+    ref.invalidate(resumenMesProvider);
+    final Future<void> metas = ref.read(metasProvider.notifier).refrescar();
+    final Future<void> movimientos = ref
+        .read(movimientosProvider.notifier)
+        .refrescar();
+    final Future<PlanMensual> resumen = ref.read(resumenMesProvider.future);
+    try {
+      await Future.wait<Object?>(<Future<Object?>>[
+        metas,
+        movimientos,
+        resumen,
+      ]);
+    } catch (_) {
+      // Cada tarjeta muestra su propio error; el gesto de refresh no se rompe.
+    }
+  }
+
+  Future<void> _nuevoMovimiento() async {
+    final bool? guardado = await context.push<bool>(AppRoutes.nuevoMovimiento);
+    if (guardado ?? false) {
+      ref.invalidate(resumenMesProvider);
+      await ref.read(movimientosProvider.notifier).refrescar();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final MovimientosState estado = ref.watch(movimientosProvider);
+
+    return NeoScaffold(
+      body: RefreshIndicator(
+        onRefresh: _refrescar,
+        child: CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: <Widget>[
+            const NeoSliverAppBar(
+              title: AppConfig.appName,
+              brand: true,
+              centerTitle: true,
+              floating: true,
+              snap: true,
+              toolbarHeight: 64,
+              actions: <Widget>[MenuLateralButton()],
+            ),
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                AppSpacing.lg,
+                AppSpacing.lg,
+                AppSpacing.xxxl * 3,
+              ),
+              sliver: SliverList(
+                delegate: SliverChildListDelegate(<Widget>[
+                  const SaludoInicio(),
+                  const SizedBox(height: AppSpacing.md),
+                  TarjetaSaldoTotal(estado: estado),
+                  const SizedBox(height: AppSpacing.lg),
+                  const TarjetasResumen(),
+                  const SizedBox(height: AppSpacing.lg),
+                  MovimientosRecientes(estado: estado),
+                ]),
+              ),
+            ),
+          ],
+        ),
+      ),
+      floatingActionButton: NeoButton(
+        label: 'Nuevo',
+        icon: Icons.add,
+        onPressed: _nuevoMovimiento,
+      ),
+    );
+  }
+}

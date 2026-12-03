@@ -1,0 +1,296 @@
+import 'package:dio/dio.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:saveup_app/core/network/token_store.dart';
+import 'package:saveup_app/core/time/calendar_date.dart';
+import 'package:saveup_app/features/inicio/presentation/widgets/tarjetas_resumen.dart';
+import 'package:saveup_app/features/metas/domain/meta_ahorro.dart';
+import 'package:saveup_app/features/movimientos/presentation/widgets/movimiento_fila.dart';
+
+import '../../support/fake_http_adapter.dart';
+import '../../support/test_app.dart';
+import '../metas/metas_fixtures.dart';
+
+Map<String, Object?> meBody() => <String, Object?>{
+  'rut': '12345678-5',
+  'nombre': 'Ana',
+  'apellido': 'Primerahija',
+  'email': 'ana@example.cl',
+  'fechaRegistro': '2026-01-15T10:30:00.000Z',
+};
+
+Map<String, Object?> movimientoJson({
+  required int id,
+  required num monto,
+  required String descripcion,
+  String fecha = '2026-11-05T12:00:00.000Z',
+  String tipo = 'GASTO_GENERAL',
+  String categoria = 'Alimentación Básica',
+}) => <String, Object?>{
+  'id': id,
+  'monto': monto,
+  'descripcion': descripcion,
+  'fecha': fecha,
+  'tipoMovimiento': tipo,
+  'categoria': <String, Object?>{
+    'id': 1,
+    'codigo': 'ALIMENTACION_BASE',
+    'nombre': categoria,
+  },
+};
+
+Map<String, Object?> metaJson({
+  required int id,
+  required String nombre,
+  num? montoObjetivo,
+  String? fechaLimite,
+  num montoActual = 0,
+}) => <String, Object?>{
+  'id': id,
+  'nombre': nombre,
+  'montoObjetivo': montoObjetivo,
+  'fechaLimite': fechaLimite,
+  'montoActual': montoActual,
+};
+
+void main() {
+  group('metaDestacada (D-C)', () {
+    final CalendarDate hoy = CalendarDate(2026, 12, 3);
+
+    test('elige la fecha límite futura más próxima', () {
+      final List<MetaAhorro> metas = <MetaAhorro>[
+        metaDePrueba(id: 1, nombre: 'Viaje', fechaLimite: '2027-06-30'),
+        metaDePrueba(id: 2, nombre: 'Auto', fechaLimite: '2027-01-15'),
+        metaDePrueba(id: 3, nombre: 'Casa', fechaLimite: '2027-03-01'),
+      ];
+
+      expect(metaDestacada(metas, hoy)?.nombre, 'Auto');
+    });
+
+    test('ignora las fechas límite ya vencidas', () {
+      final List<MetaAhorro> metas = <MetaAhorro>[
+        metaDePrueba(id: 1, nombre: 'Viaje', fechaLimite: '2027-06-30'),
+        metaDePrueba(id: 2, nombre: 'Vencida', fechaLimite: '2026-01-15'),
+        metaDePrueba(id: 3, nombre: 'Casa', fechaLimite: '2027-02-01'),
+      ];
+
+      expect(metaDestacada(metas, hoy)?.nombre, 'Casa');
+    });
+
+    test('sin fecha futura, toma la primera con objetivo', () {
+      final List<MetaAhorro> metas = <MetaAhorro>[
+        metaDePrueba(id: 1, nombre: 'Sin fecha', fechaLimite: null),
+        metaDePrueba(id: 2, nombre: 'Pasada', fechaLimite: '2026-01-15'),
+      ];
+
+      expect(metaDestacada(metas, hoy)?.nombre, 'Sin fecha');
+    });
+
+    test('sin metas con objetivo devuelve null', () {
+      final List<MetaAhorro> metas = <MetaAhorro>[
+        metaDePrueba(id: 1, nombre: 'Libre', objetivo: null, fechaLimite: null),
+      ];
+
+      expect(metaDestacada(metas, hoy), isNull);
+    });
+
+    test('lista vacía devuelve null', () {
+      expect(metaDestacada(const <MetaAhorro>[], hoy), isNull);
+    });
+  });
+
+  late FakeHttpAdapter adapter;
+  late InMemoryTokenStore tokenStore;
+
+  setUp(() {
+    adapter = FakeHttpAdapter();
+    tokenStore = InMemoryTokenStore();
+    tokenStore.save(token: 'jwt.vigente', refreshToken: 'refresh.vigente');
+  });
+
+  /// Handler base del Inicio; cada test decide metas y plan.
+  HandleRequest inicio({
+    ResponseBody Function()? metas,
+    ResponseBody Function()? plan,
+    List<Map<String, Object?>> movimientos = const <Map<String, Object?>>[],
+  }) {
+    return (RequestOptions options) async {
+      if (options.path.endsWith('/app/version')) {
+        return versionResponse();
+      }
+      if (options.path.endsWith('/usuarios/me')) {
+        return jsonResponse(meBody());
+      }
+      if (options.path.endsWith('/saldos/me')) {
+        return saldoResponse(saldo: 1234567);
+      }
+      if (options.path.endsWith('/movimientos/paginados/me')) {
+        return jsonResponse(<String, Object?>{
+          'content': movimientos,
+          'currentPage': 0,
+          'totalItems': movimientos.length,
+          'totalPages': 1,
+        });
+      }
+      if (options.path.endsWith('/metas/me')) {
+        return metas?.call() ?? jsonResponse(<Object?>[]);
+      }
+      if (options.path.contains('/planes/')) {
+        return plan?.call() ?? planResumenResponse();
+      }
+      fail('petición inesperada: ${options.path}');
+    };
+  }
+
+  Future<void> abrirInicio(WidgetTester tester) async {
+    // Alto suficiente para que el sliver construya las tarjetas y la lista.
+    tester.view.physicalSize = const Size(420, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(testApp(adapter: adapter, tokenStore: tokenStore));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('muestra saludo, saldo, resumen y cinco recientes', (
+    WidgetTester tester,
+  ) async {
+    adapter.handler = inicio(
+      metas: () => jsonResponse(<Object?>[
+        metaJson(
+          id: 1,
+          nombre: 'Viaje vencido',
+          montoObjetivo: 900000,
+          fechaLimite: '2026-01-15',
+          montoActual: 100000,
+        ),
+        metaJson(
+          id: 2,
+          nombre: 'Viaje a Japón',
+          montoObjetivo: 1500000,
+          fechaLimite: '2027-06-30',
+          montoActual: 250000,
+        ),
+      ]),
+      plan: () => planResumenResponse(ingresoReal: 700000),
+      movimientos: <Map<String, Object?>>[
+        for (int i = 1; i <= 7; i++)
+          movimientoJson(id: i, monto: -1000, descripcion: 'Movimiento $i'),
+      ],
+    );
+
+    await abrirInicio(tester);
+
+    // Saludo y saldo total.
+    expect(find.text('¡Hola, Ana!'), findsOneWidget);
+    expect(find.text('Saldo total'), findsOneWidget);
+    expect(find.text(r'$1.234.567'), findsOneWidget);
+
+    // Meta destacada: gana la fecha límite futura más próxima.
+    expect(find.text('Viaje a Japón'), findsOneWidget);
+    expect(find.text('Viaje vencido'), findsNothing);
+    expect(find.text(r'$250.000'), findsOneWidget);
+    expect(find.text(r'de $1.500.000'), findsOneWidget);
+    expect(find.text('17 %'), findsOneWidget);
+
+    // Ingresos del mes desde `resumen.ingresoReal`.
+    expect(find.text('INGRESOS DEL MES'), findsOneWidget);
+    expect(find.text(r'$700.000'), findsOneWidget);
+
+    // Recientes: como máximo cinco, con su acción.
+    expect(find.byType(MovimientoFila), findsNWidgets(5));
+    expect(find.text('Movimiento 5'), findsOneWidget);
+    expect(find.text('Movimiento 6'), findsNothing);
+    expect(find.text('Ver todos'), findsOneWidget);
+    expect(find.text('Nuevo'), findsOneWidget);
+  });
+
+  testWidgets('sin metas: estado vacío de la tarjeta y el resto carga', (
+    WidgetTester tester,
+  ) async {
+    adapter.handler = inicio(
+      plan: () => planResumenResponse(ingresoReal: 700000),
+    );
+
+    await abrirInicio(tester);
+
+    expect(find.text('META DE AHORRO'), findsOneWidget);
+    expect(find.text('Aún no tienes metas. Crea la primera.'), findsOneWidget);
+    // Una tarjeta vacía no impide que la otra muestre su dato.
+    expect(find.text(r'$700.000'), findsOneWidget);
+  });
+
+  testWidgets('el error de metas no rompe la tarjeta de ingresos', (
+    WidgetTester tester,
+  ) async {
+    int consultasMetas = 0;
+    adapter.handler = (RequestOptions options) async {
+      if (options.path.endsWith('/metas/me')) {
+        consultasMetas += 1;
+        return problemResponse('ERROR_INTERNO', statusCode: 500);
+      }
+      return inicio(
+        plan: () => planResumenResponse(ingresoReal: 700000),
+      )(options);
+    };
+
+    await abrirInicio(tester);
+
+    expect(find.text('Reintentar'), findsOneWidget);
+    expect(find.text(r'$700.000'), findsOneWidget);
+
+    // Reintentar vuelve a consultar; el error persiste y la otra tarjeta sigue.
+    final int antes = consultasMetas;
+    await tester.tap(find.text('Reintentar'));
+    await tester.pumpAndSettle();
+    expect(consultasMetas, greaterThan(antes));
+    expect(find.text('Reintentar'), findsOneWidget);
+    expect(find.text(r'$700.000'), findsOneWidget);
+  });
+
+  testWidgets('el error del plan no rompe la tarjeta de metas', (
+    WidgetTester tester,
+  ) async {
+    adapter.handler = inicio(
+      metas: () => jsonResponse(<Object?>[
+        metaJson(
+          id: 2,
+          nombre: 'Viaje a Japón',
+          montoObjetivo: 1500000,
+          fechaLimite: '2027-06-30',
+          montoActual: 250000,
+        ),
+      ]),
+      plan: () => problemResponse('ERROR_INTERNO', statusCode: 500),
+    );
+
+    await abrirInicio(tester);
+
+    expect(find.text('Reintentar'), findsOneWidget);
+    expect(find.text('Viaje a Japón'), findsOneWidget);
+  });
+
+  testWidgets('«Ver todos» abre el listado completo de movimientos', (
+    WidgetTester tester,
+  ) async {
+    adapter.handler = inicio(
+      movimientos: <Map<String, Object?>>[
+        for (int i = 1; i <= 7; i++)
+          movimientoJson(id: i, monto: -1000, descripcion: 'Movimiento $i'),
+      ],
+    );
+
+    await abrirInicio(tester);
+    await tester.tap(find.text('Ver todos'));
+    await tester.pumpAndSettle();
+
+    // El listado completo tiene su propio FAB y muestra los siete.
+    expect(find.text('Nuevo movimiento'), findsOneWidget);
+    expect(find.text('7 movimiento(s)'), findsOneWidget);
+    expect(find.byType(MovimientoFila), findsNWidgets(7));
+  });
+}
+
+/// Firma del handler falso (alias local para no importar `dio` en dos sitios).
+typedef HandleRequest = Future<ResponseBody> Function(RequestOptions options);

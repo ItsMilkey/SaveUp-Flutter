@@ -39,6 +39,12 @@ void main() {
       if (options.path.endsWith('/movimientos/paginados/me')) {
         return paginaVaciaResponse();
       }
+      if (options.path.endsWith('/metas/me')) {
+        return jsonResponse(<Object?>[]);
+      }
+      if (options.path.contains('/planes/')) {
+        return planResumenResponse();
+      }
       fail('petición inesperada: ${options.path}');
     };
 
@@ -92,7 +98,7 @@ void main() {
 
     // De vuelta al home, con el diálogo cerrado.
     expect(find.text('¿Eliminar tu cuenta?'), findsNothing);
-    expect(find.text('Saldo disponible'), findsOneWidget);
+    expect(find.text('Saldo total'), findsOneWidget);
     expect(
       adapter.requests.where(
         (RequestOptions r) =>
