@@ -25,9 +25,10 @@ sobre la actividad de colaboraciones.
 ## Alcance
 
 - **Inicio** (`/home`, nuevo `features/inicio`): app bar de marca con campana y `≡`; saludo;
-  saldo total sobre el fondo con chips de entradas y gastos del mes; una tarjeta de resumen
-  con dos columnas separadas por una línea (meta destacada e ingresos del mes); tarjeta
-  «Movimientos» con las filas y «Ver todos» en la cabecera. «Nuevo» se fija sobre la navegación,
+  saldo total destacado sobre el fondo con chips de entradas y gastos del mes. Una tarjeta
+  principal agrupa la tarjeta de resumen en dos columnas (meta destacada e ingresos del mes) y
+  la tarjeta «Movimientos» con las filas y «Ver todos» en la cabecera. La marca va centrada en
+  el encabezado sin línea divisoria. «Nuevo» se fija sobre la navegación,
   fuera del área desplazable.
 - **Movimientos** (`/movimientos`, dentro del shell): app bar con volver; tarjeta de balance del
   mes con barra gruesa y «x % gastado» debajo; control «Filtrar por» con dos selectores,

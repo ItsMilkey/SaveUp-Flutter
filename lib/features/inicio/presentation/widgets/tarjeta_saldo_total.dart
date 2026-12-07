@@ -73,7 +73,7 @@ class TarjetaSaldoTotal extends ConsumerWidget {
         children: <Widget>[
           NeoMoneyText(
             amount: saldo,
-            size: NeoMoneySize.headline,
+            size: NeoMoneySize.display,
             maxLines: null,
           ),
           if (resumen != null) ...<Widget>[
@@ -105,7 +105,12 @@ class TarjetaSaldoTotal extends ConsumerWidget {
             Icon(Icons.account_balance_wallet, color: colors.ink),
             const SizedBox(width: AppSpacing.sm),
             Expanded(
-              child: Text('Saldo total', style: theme.textTheme.titleSmall),
+              child: Text(
+                'Saldo total',
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
             ),
           ],
         ),

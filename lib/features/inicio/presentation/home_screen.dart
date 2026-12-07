@@ -79,6 +79,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             NeoSliverAppBar(
               title: AppConfig.appName,
               brand: true,
+              brandSize: 20,
+              centerTitle: true,
+              showDivider: false,
               floating: true,
               snap: true,
               toolbarHeight: 64,
@@ -115,13 +118,26 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               ),
             ),
             SliverPadding(
-              padding: const EdgeInsets.all(AppSpacing.lg),
-              sliver: SliverList(
-                delegate: SliverChildListDelegate(<Widget>[
-                  const TarjetasResumen(),
-                  const SizedBox(height: AppSpacing.lg),
-                  MovimientosRecientes(estado: estado),
-                ]),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.sm,
+                AppSpacing.md,
+                AppSpacing.sm,
+                AppSpacing.lg,
+              ),
+              sliver: SliverToBoxAdapter(
+                child: NeoSurface(
+                  color: colors.surfaceAlt,
+                  radius: const BorderRadius.all(Radius.circular(AppRadii.xl)),
+                  padding: const EdgeInsets.all(AppSpacing.sm),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      const TarjetasResumen(),
+                      const SizedBox(height: AppSpacing.md),
+                      MovimientosRecientes(estado: estado),
+                    ],
+                  ),
+                ),
               ),
             ),
           ],
