@@ -383,6 +383,13 @@ void main() {
     expect(find.text('AJUSTES'), findsOneWidget);
     expect(find.text('Cerrar sesión'), findsOneWidget);
 
+    final Finder panel = find.byKey(const ValueKey<String>('neo-menu-panel'));
+    final Container surface =
+        tester.element(panel).findAncestorWidgetOfExactType<Container>()!;
+    final BoxDecoration decoration = surface.decoration! as BoxDecoration;
+    expect(decoration.color, SaveUpColors.light.menuPanel);
+    expect(decoration.boxShadow, isNotEmpty);
+
     final Text logout = tester.widget(find.text('Cerrar sesión'));
     expect(logout.style!.color, SaveUpColors.light.negativeText);
 

@@ -331,9 +331,11 @@ Un `codigo` desconocido cae en una falla genérica conservando status y `detail`
   contrato ni agrega endpoints: el keep-alive del servidor se resuelve fuera de la app
   (`backend/infra/keepalive-worker/`) y esta capa solo cubre el caso residual.
 - **D18 — Inicio y Movimientos son pantallas distintas.** `/home` muestra saludo, saldo total,
-  una tarjeta de resumen (meta de ahorro destacada + ingresos del mes) y los movimientos
-  recientes; `/movimientos` (dentro del shell, con volver) concentra el balance del mes, los
-  filtros y la lista paginada. Los agregados son **mensuales**: ingresos y balance salen de
+  con chips de entradas y gastos del mes, una tarjeta de resumen de dos columnas (meta
+  destacada e ingresos del mes) y una tarjeta con los movimientos recientes y «Ver todos».
+  `/movimientos` (dentro del shell, con volver) concentra el balance con el porcentaje bajo
+  la barra, los selectores de categoría y fecha y la lista paginada. «Nuevo» queda sobre la
+  navegación sin ocupar el área de scroll. Los agregados son **mensuales**: ingresos y balance salen de
   `GET /planes/{mes}` (`resumen.ingresoReal`, `gastoRealTotal`, `disponibleReal`), porque el
   contrato no expone agregados semanales y la app no suma movimientos. El «% gastado» es
   `gastoRealTotal / ingresoReal` y solo se dibuja cuando hay ingreso. La meta destacada es la de

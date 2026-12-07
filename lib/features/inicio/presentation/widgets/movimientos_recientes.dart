@@ -30,32 +30,48 @@ class MovimientosRecientes extends ConsumerWidget {
         .take(maximo)
         .toList(growable: false);
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        NeoSectionHeader(
-          title: 'Movimientos recientes',
-          action: TextButton(
-            onPressed: () => context.push<void>(AppRoutes.movimientos),
-            child: const Text('Ver todos'),
+    final SaveUpColors colors = Theme.of(context).extension<SaveUpColors>()!;
+    return NeoSurface(
+      color: colors.movementPanel,
+      padding: const EdgeInsets.all(AppSpacing.md),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          OverflowBar(
+            alignment: MainAxisAlignment.spaceBetween,
+            overflowAlignment: OverflowBarAlignment.start,
+            spacing: AppSpacing.sm,
+            children: <Widget>[
+              Text(
+                'Movimientos',
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+              TextButton(
+                style: TextButton.styleFrom(
+                  minimumSize: const Size(48, 48),
+                ),
+                onPressed: () => context.push<void>(AppRoutes.movimientos),
+                child: const Text('Ver todos'),
+              ),
+            ],
           ),
-        ),
-        if (!estado.inicializado || estado.cargandoPagina)
-          const NeoLoading(message: 'Cargando movimientos…', rows: 2)
-        else if (estado.errorPagina != null)
-          NeoErrorState(
-            message: failureMessage(estado.errorPagina!),
-            onRetry: controller.refrescar,
-          )
-        else if (items.isEmpty)
-          const _SinMovimientosRecientes()
-        else
-          for (final Movimiento movimiento in items)
-            Padding(
-              padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-              child: MovimientoFila(movimiento: movimiento),
-            ),
-      ],
+          if (!estado.inicializado || estado.cargandoPagina)
+            const NeoLoading(message: 'Cargando movimientos…', rows: 2)
+          else if (estado.errorPagina != null)
+            NeoErrorState(
+              message: failureMessage(estado.errorPagina!),
+              onRetry: controller.refrescar,
+            )
+          else if (items.isEmpty)
+            const _SinMovimientosRecientes()
+          else
+            for (final Movimiento movimiento in items)
+              Padding(
+                padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                child: MovimientoFila(movimiento: movimiento),
+              ),
+        ],
+      ),
     );
   }
 }

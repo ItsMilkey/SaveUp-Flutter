@@ -5,7 +5,7 @@ import '../../../../core/design_system/design_system.dart';
 import '../../../auth/domain/auth_session.dart';
 import '../../../auth/presentation/auth_controllers.dart';
 
-/// Saludo personalizado sobre la tarjeta de saldo de Inicio.
+/// Saludo personalizado sobre el saldo de Inicio.
 class SaludoInicio extends ConsumerWidget {
   const SaludoInicio({super.key});
 
@@ -25,20 +25,21 @@ class SaludoInicio extends ConsumerWidget {
         children: <InlineSpan>[
           TextSpan(
             text: '¡Hola, ',
-            style: AppTypography.display(size: 26, color: colors.ink),
+            style: Theme.of(context).textTheme.bodyMedium,
           ),
           TextSpan(
             text: nombre,
-            style: AppTypography.display(size: 26, color: colors.tertiary),
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: colors.ink,
+              fontWeight: FontWeight.w700,
+            ),
           ),
           TextSpan(
             text: '!',
-            style: AppTypography.display(size: 26, color: colors.ink),
+            style: Theme.of(context).textTheme.bodyMedium,
           ),
         ],
       ),
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
     );
   }
 }

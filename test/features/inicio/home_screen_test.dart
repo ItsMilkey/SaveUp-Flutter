@@ -216,13 +216,13 @@ void main() {
     expect(find.text('¡Hola, Ana!'), findsOneWidget);
     expect(find.text('Saldo total'), findsOneWidget);
     expect(find.text(r'$1.234.567'), findsOneWidget);
+    expect(find.text(r'Entradas · $700.000'), findsOneWidget);
 
     // Meta destacada: gana la fecha límite futura más próxima.
     expect(find.text('Viaje a Japón'), findsOneWidget);
     expect(find.text('Viaje vencido'), findsNothing);
     expect(find.text(r'$250.000'), findsOneWidget);
-    expect(find.text(r'de $1.500.000'), findsOneWidget);
-    expect(find.text('17 %'), findsOneWidget);
+    expect(find.text(r'17 % · de $1.500.000'), findsOneWidget);
 
     // Ingresos del mes desde `resumen.ingresoReal`.
     expect(find.text('INGRESOS DEL MES'), findsOneWidget);
@@ -312,6 +312,7 @@ void main() {
     );
 
     await abrirInicio(tester);
+    await tester.ensureVisible(find.text('Ver todos'));
     await tester.tap(find.text('Ver todos'));
     await tester.pumpAndSettle();
 

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../app/config.dart';
 import '../../../app/routes.dart';
 import '../../../core/design_system/design_system.dart';
 import '../../../core/errors/failure_messages.dart';
@@ -18,6 +17,7 @@ import 'movimiento_labels.dart';
 import 'movimientos_controller.dart';
 import 'widgets/filtros_movimientos.dart';
 import 'widgets/movimiento_fila.dart';
+import 'widgets/nuevo_movimiento_footer.dart';
 import 'widgets/tarjeta_balance_mes.dart';
 
 /// Listado completo de movimientos (`/movimientos`): balance del mes, filtros
@@ -85,47 +85,68 @@ class _MovimientosScreenState extends ConsumerState<MovimientosScreen> {
   @override
   Widget build(BuildContext context) {
     final MovimientosState estado = ref.watch(movimientosProvider);
+    final SaveUpColors colors = Theme.of(context).extension<SaveUpColors>()!;
 
     return NeoScaffold(
       body: RefreshIndicator(
         onRefresh: _refrescar,
-        child: CustomScrollView(
-          controller: _scroll,
-          physics: const AlwaysScrollableScrollPhysics(),
-          slivers: <Widget>[
-            const NeoSliverAppBar(
-              title: AppConfig.appName,
-              brand: true,
-              centerTitle: true,
-              floating: true,
-              snap: true,
-              toolbarHeight: 64,
-            ),
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.lg,
-                AppSpacing.lg,
-                AppSpacing.lg,
-                AppSpacing.xxxl * 3,
+        child: NotificationListener<OverscrollNotification>(
+          onNotification: (OverscrollNotification notification) {
+            if (notification.depth == 0 && notification.overscroll > 0) {
+              _alAcercarseAlFinal();
+            }
+            return false;
+          },
+          child: CustomScrollView(
+            controller: _scroll,
+            physics: const AlwaysScrollableScrollPhysics(),
+            slivers: <Widget>[
+              NeoSliverAppBar(
+                title: 'Movimientos',
+                backgroundColor: colors.dashboardHeader,
+                leading: BackButton(
+                  onPressed: () {
+                    if (context.canPop()) {
+                      context.pop();
+                    } else {
+                      context.go(AppRoutes.home);
+                    }
+                  },
+                ),
+                floating: true,
+                snap: true,
+                toolbarHeight: 64,
               ),
-              sliver: SliverList(
-                delegate: SliverChildListDelegate(<Widget>[
-                  const TarjetaBalanceMes(),
-                  const SizedBox(height: AppSpacing.lg),
-                  _Filtros(estado: estado),
-                  const SizedBox(height: AppSpacing.sm),
-                  ..._contenido(context, estado),
-                ]),
+              SliverPadding(
+                padding: const EdgeInsets.all(AppSpacing.sm),
+                sliver: DecoratedSliver(
+                  decoration: BoxDecoration(
+                    color: colors.movementPanel,
+                    borderRadius: AppRadii.mdAll,
+                    border: Border.all(
+                      color: colors.border,
+                      width: AppBorders.regular,
+                    ),
+                  ),
+                  sliver: SliverPadding(
+                    padding: const EdgeInsets.all(AppSpacing.sm),
+                    sliver: SliverList(
+                      delegate: SliverChildListDelegate(<Widget>[
+                        const TarjetaBalanceMes(),
+                        const SizedBox(height: AppSpacing.sm),
+                        _Filtros(estado: estado),
+                        const SizedBox(height: AppSpacing.sm),
+                        ..._contenido(context, estado),
+                      ]),
+                    ),
+                  ),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
-      floatingActionButton: NeoButton(
-        label: 'Nuevo',
-        icon: Icons.add,
-        onPressed: _nuevoMovimiento,
-      ),
+      bottomNavigationBar: NuevoMovimientoFooter(onPressed: _nuevoMovimiento),
     );
   }
 
@@ -153,7 +174,6 @@ class _MovimientosScreenState extends ConsumerState<MovimientosScreen> {
       ];
     }
     return <Widget>[
-      const NeoSectionHeader(title: 'Movimientos'),
       for (final Movimiento movimiento in estado.items)
         Padding(
           padding: const EdgeInsets.only(bottom: AppSpacing.sm),
@@ -207,66 +227,52 @@ class _Filtros extends ConsumerWidget {
                 ? '${estado.totalItems} movimiento(s)'
                 : 'Cargando movimientos…',
             style: theme.textTheme.bodySmall?.copyWith(
-              color: colors.muted,
+              color: colors.ink,
               fontWeight: FontWeight.w600,
             ),
           ),
         ),
-        Wrap(
-          spacing: AppSpacing.sm,
-          runSpacing: AppSpacing.sm,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: <Widget>[
-            NeoFilterChip(
-              icon: Icons.category_outlined,
-              label: categoriaNombre ?? 'Categoría',
-              selected: filtro.categoriaId != null,
-              onTap: () =>
-                  _elegirCategoria(context, ref, controller, categorias),
-              onRemove: filtro.categoriaId == null
-                  ? null
-                  : () => controller.setCategoria(null),
-              removeTooltip: 'Quitar categoría',
+        NeoSurface(
+          padding: EdgeInsets.zero,
+          radius: AppRadii.pillAll,
+          child: IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                Expanded(
+                  child: _FilterButton(
+                    label: categoriaNombre ?? 'Categoría',
+                    selected: filtro.categoriaId != null || filtro.tipo != null,
+                    onPressed: () =>
+                        _elegirCategoria(context, ref, controller, categorias),
+                  ),
+                ),
+                const VerticalDivider(
+                  width: AppBorders.thin,
+                  thickness: AppBorders.thin,
+                  indent: AppSpacing.sm,
+                  endIndent: AppSpacing.sm,
+                ),
+                Expanded(
+                  child: _FilterButton(
+                    label: 'Fecha',
+                    selected: filtro.desde != null || filtro.hasta != null,
+                    onPressed: () => _elegirLimite(context, controller),
+                  ),
+                ),
+              ],
             ),
-            NeoFilterChip(
-              icon: Icons.event,
-              label: filtro.desde == null ? 'Desde' : 'Desde ${filtro.desde}',
-              selected: filtro.desde != null,
-              onTap: () => _elegirFecha(context, controller, esDesde: true),
-              onRemove: filtro.desde == null
-                  ? null
-                  : () => controller.setDesde(null),
-              removeTooltip: 'Quitar fecha desde',
-            ),
-            NeoFilterChip(
-              icon: Icons.event_available,
-              label: filtro.hasta == null ? 'Hasta' : 'Hasta ${filtro.hasta}',
-              selected: filtro.hasta != null,
-              onTap: () => _elegirFecha(context, controller, esDesde: false),
-              onRemove: filtro.hasta == null
-                  ? null
-                  : () => controller.setHasta(null),
-              removeTooltip: 'Quitar fecha hasta',
-            ),
-            NeoFilterChip(
-              icon: Icons.swap_vert,
-              label: filtro.tipo == null
-                  ? 'Todos los tipos'
-                  : tipoMovimientoLabel(filtro.tipo!),
-              selected: filtro.tipo != null,
-              onTap: () => _elegirTipo(context, controller),
-              onRemove: filtro.tipo == null
-                  ? null
-                  : () => controller.setTipo(null),
-              removeTooltip: 'Quitar tipo',
-            ),
-            if (estado.filtrosActivos)
-              TextButton(
-                onPressed: controller.limpiarFiltros,
-                child: const Text('Limpiar'),
-              ),
-          ],
+          ),
         ),
+        if (estado.filtrosActivos)
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton(
+              style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+              onPressed: controller.limpiarFiltros,
+              child: const Text('Limpiar'),
+            ),
+          ),
       ],
     );
   }
@@ -290,38 +296,50 @@ class _Filtros extends ConsumerWidget {
     MovimientosController controller,
     AsyncValue<List<Categoria>> categorias,
   ) async {
-    final List<Categoria>? lista = categorias.value;
-    if (lista == null) {
-      // Sin catálogo no hay nada que elegir: si falló, se reintenta la carga.
-      if (categorias.hasError) {
-        ref.invalidate(categoriasProvider);
-      }
+    final List<Categoria> lista = categorias.value ?? const <Categoria>[];
+    final SeleccionFiltro<({int? id, _CategoryAction action})>? seleccion =
+        await showFiltroOpciones<({int? id, _CategoryAction action})>(
+          context,
+          titulo: 'Filtrar por categoría',
+          seleccionada: (
+            id: estado.filtro.categoriaId,
+            action: _CategoryAction.select,
+          ),
+          opciones: <OpcionFiltro<({int? id, _CategoryAction action})>>[
+            const OpcionFiltro(
+              label: 'Todas las categorías',
+              valor: (id: null, action: _CategoryAction.select),
+            ),
+            OpcionFiltro(
+              label: estado.filtro.tipo == null
+                  ? 'Todos los tipos'
+                  : 'Tipo · ${tipoMovimientoLabel(estado.filtro.tipo!)}',
+              leading: const Icon(Icons.swap_vert),
+              valor: (id: null, action: _CategoryAction.type),
+            ),
+            for (final Categoria categoria in lista)
+              OpcionFiltro(
+                label: categoria.nombre,
+                leading: IconoCategoria(categoria: categoria, size: 26),
+                valor: (id: categoria.id, action: _CategoryAction.select),
+              ),
+            if (categorias.hasError)
+              const OpcionFiltro(
+                label: 'Reintentar categorías',
+                valor: (id: null, action: _CategoryAction.retry),
+              ),
+          ],
+        );
+    if (seleccion == null || !context.mounted) {
       return;
     }
-    final SeleccionFiltro<int?>? seleccion = await showFiltroOpciones<int?>(
-      context,
-      titulo: 'Filtrar por categoría',
-      seleccionada: estado.filtro.categoriaId,
-      opciones: <OpcionFiltro<int?>>[
-        OpcionFiltro<int?>(
-          label: 'Todas las categorías',
-          leading: Icon(
-            Icons.category_outlined,
-            size: 24,
-            color: Theme.of(context).extension<SaveUpColors>()!.ink,
-          ),
-          valor: null,
-        ),
-        for (final Categoria categoria in lista)
-          OpcionFiltro<int?>(
-            label: categoria.nombre,
-            leading: IconoCategoria(categoria: categoria, size: 26),
-            valor: categoria.id,
-          ),
-      ],
-    );
-    if (seleccion != null) {
-      controller.setCategoria(seleccion.valor);
+    switch (seleccion.valor.action) {
+      case _CategoryAction.select:
+        controller.setCategoria(seleccion.valor.id);
+      case _CategoryAction.type:
+        await _elegirTipo(context, controller);
+      case _CategoryAction.retry:
+        ref.invalidate(categoriasProvider);
     }
   }
 
@@ -356,6 +374,54 @@ class _Filtros extends ConsumerWidget {
     }
   }
 
+  Future<void> _elegirLimite(
+    BuildContext context,
+    MovimientosController controller,
+  ) async {
+    final MovimientoFiltro filtro = estado.filtro;
+    final SeleccionFiltro<_DateOption?>? seleccion =
+        await showFiltroOpciones<_DateOption?>(
+          context,
+          titulo: 'Filtrar por fecha',
+          seleccionada: null,
+          opciones: <OpcionFiltro<_DateOption?>>[
+            OpcionFiltro(
+              label: filtro.desde == null ? 'Desde' : 'Desde ${filtro.desde}',
+              valor: _DateOption.start,
+            ),
+            OpcionFiltro(
+              label: filtro.hasta == null ? 'Hasta' : 'Hasta ${filtro.hasta}',
+              valor: _DateOption.end,
+            ),
+            if (filtro.desde != null)
+              const OpcionFiltro(
+                label: 'Quitar fecha desde',
+                valor: _DateOption.clearStart,
+              ),
+            if (filtro.hasta != null)
+              const OpcionFiltro(
+                label: 'Quitar fecha hasta',
+                valor: _DateOption.clearEnd,
+              ),
+          ],
+        );
+    if (!context.mounted) {
+      return;
+    }
+    switch (seleccion?.valor) {
+      case _DateOption.start:
+        await _elegirFecha(context, controller, esDesde: true);
+      case _DateOption.end:
+        await _elegirFecha(context, controller, esDesde: false);
+      case _DateOption.clearStart:
+        controller.setDesde(null);
+      case _DateOption.clearEnd:
+        controller.setHasta(null);
+      case null:
+        break;
+    }
+  }
+
   Future<void> _elegirFecha(
     BuildContext context,
     MovimientosController controller, {
@@ -382,6 +448,49 @@ class _Filtros extends ConsumerWidget {
     } else {
       controller.setHasta(fecha);
     }
+  }
+}
+
+enum _CategoryAction { select, type, retry }
+
+enum _DateOption { start, end, clearStart, clearEnd }
+
+class _FilterButton extends StatelessWidget {
+  const _FilterButton({
+    required this.label,
+    required this.selected,
+    required this.onPressed,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final SaveUpColors colors = Theme.of(context).extension<SaveUpColors>()!;
+    return Semantics(
+      selected: selected,
+      child: TextButton(
+        style: TextButton.styleFrom(
+          minimumSize: const Size(48, 48),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+          foregroundColor: colors.ink,
+          backgroundColor: selected
+              ? colors.secondary.withValues(alpha: 0.25)
+              : null,
+        ),
+        onPressed: onPressed,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: <Widget>[
+            Flexible(child: Text(label, textAlign: TextAlign.center)),
+            const SizedBox(width: AppSpacing.xs),
+            const Icon(Icons.expand_more, size: 18),
+          ],
+        ),
+      ),
+    );
   }
 }
 

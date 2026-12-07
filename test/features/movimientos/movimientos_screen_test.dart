@@ -184,11 +184,6 @@ void main() {
 
     // Balance del mes: gasto real sobre ingreso real (D18).
     expect(find.text('Balance del mes'), findsOneWidget);
-    expect(find.text('GASTADO'), findsOneWidget);
-    expect(find.text(r'$12.500'), findsOneWidget);
-    expect(find.text('DISPONIBLE'), findsOneWidget);
-    expect(find.text(r'$87.500'), findsOneWidget);
-    expect(find.text(r'de $100.000'), findsOneWidget);
     expect(find.text('13 % gastado'), findsOneWidget);
     expect(find.byType(NeoProgress), findsOneWidget);
 
@@ -227,6 +222,8 @@ void main() {
     expect(find.text('Balance del mes'), findsOneWidget);
     expect(find.text('Filtrar por'), findsOneWidget);
     expect(find.text('Categoría'), findsOneWidget);
+    await tester.tap(find.text('Fecha'));
+    await tester.pumpAndSettle();
     expect(find.text('Desde'), findsOneWidget);
     expect(find.text('Hasta'), findsOneWidget);
   });
@@ -386,6 +383,8 @@ void main() {
     await abrirMovimientos(tester);
     expect(find.text('Cargando movimientos…'), findsNothing);
 
+    await tester.tap(find.text('Categoría'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Todos los tipos'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Gasto').last);
@@ -453,7 +452,9 @@ void main() {
 
     // El chip queda activo con el nombre y se puede quitar.
     expect(find.text('Ocio y Recreación'), findsOneWidget);
-    await tester.tap(find.byTooltip('Quitar categoría'));
+    await tester.tap(find.text('Ocio y Recreación'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Todas las categorías'));
     await tester.pumpAndSettle();
 
     final RequestOptions limpia = adapter.requests.lastWhere(

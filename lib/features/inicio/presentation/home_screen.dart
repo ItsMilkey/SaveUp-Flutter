@@ -9,6 +9,7 @@ import '../../../core/design_system/design_system.dart';
 import '../../colaboraciones/presentation/widgets/actividad_bell_button.dart';
 import '../../metas/presentation/controllers/metas_controller.dart';
 import '../../movimientos/presentation/movimientos_controller.dart';
+import '../../movimientos/presentation/widgets/nuevo_movimiento_footer.dart';
 import '../../presupuesto/domain/plan_mensual.dart';
 import '../../presupuesto/presentation/controllers/resumen_mes_controller.dart';
 import 'widgets/movimientos_recientes.dart';
@@ -67,6 +68,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final MovimientosState estado = ref.watch(movimientosProvider);
+    final SaveUpColors colors = Theme.of(context).extension<SaveUpColors>()!;
 
     return NeoScaffold(
       body: RefreshIndicator(
@@ -74,31 +76,48 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         child: CustomScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
           slivers: <Widget>[
-            const NeoSliverAppBar(
+            NeoSliverAppBar(
               title: AppConfig.appName,
               brand: true,
-              centerTitle: true,
               floating: true,
               snap: true,
               toolbarHeight: 64,
-              actions: <Widget>[
+              backgroundColor: colors.dashboardHeader,
+              actions: const <Widget>[
                 ActividadBellButton(),
                 MenuLateralButton(),
               ],
             ),
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.lg,
-                AppSpacing.lg,
-                AppSpacing.lg,
-                AppSpacing.xxxl * 3,
+            SliverToBoxAdapter(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: colors.dashboardHeader,
+                  borderRadius: const BorderRadius.vertical(
+                    bottom: Radius.circular(AppRadii.lg),
+                  ),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.lg,
+                    AppSpacing.md,
+                    AppSpacing.lg,
+                    AppSpacing.lg,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      const SaludoInicio(),
+                      const SizedBox(height: AppSpacing.md),
+                      TarjetaSaldoTotal(estado: estado),
+                    ],
+                  ),
+                ),
               ),
+            ),
+            SliverPadding(
+              padding: const EdgeInsets.all(AppSpacing.lg),
               sliver: SliverList(
                 delegate: SliverChildListDelegate(<Widget>[
-                  const SaludoInicio(),
-                  const SizedBox(height: AppSpacing.md),
-                  TarjetaSaldoTotal(estado: estado),
-                  const SizedBox(height: AppSpacing.lg),
                   const TarjetasResumen(),
                   const SizedBox(height: AppSpacing.lg),
                   MovimientosRecientes(estado: estado),
@@ -108,11 +127,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ],
         ),
       ),
-      floatingActionButton: NeoButton(
-        label: 'Nuevo',
-        icon: Icons.add,
-        onPressed: _nuevoMovimiento,
-      ),
+      bottomNavigationBar: NuevoMovimientoFooter(onPressed: _nuevoMovimiento),
     );
   }
 }

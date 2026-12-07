@@ -7,7 +7,6 @@ import '../../../../app/routes.dart';
 import '../../../../core/design_system/design_system.dart';
 import '../../../../core/errors/app_failure.dart';
 import '../../../../core/errors/failure_messages.dart';
-import '../../../../core/money/money.dart';
 import '../../../presupuesto/domain/plan_calculo.dart';
 import '../../../presupuesto/domain/plan_mensual.dart';
 import '../../../presupuesto/presentation/controllers/resumen_mes_controller.dart';
@@ -71,7 +70,6 @@ class TarjetaBalanceMes extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final SaveUpColors colors = Theme.of(context).extension<SaveUpColors>()!;
     final AsyncValue<PlanMensual> resumen = ref.watch(resumenMesProvider);
 
     return resumen.when(
@@ -85,7 +83,7 @@ class TarjetaBalanceMes extends ConsumerWidget {
               child: CircularProgressIndicator(strokeWidth: 2),
             ),
             SizedBox(width: AppSpacing.sm),
-            Text('Consultando el mes…'),
+            Expanded(child: Text('Consultando el mes…')),
           ],
         ),
       ),
@@ -121,66 +119,26 @@ class TarjetaBalanceMes extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              Row(
-                children: <Widget>[
-                  Container(
-                    width: 36,
-                    height: 36,
-                    decoration: BoxDecoration(
-                      color: colors.secondary,
-                      borderRadius: AppRadii.smAll,
-                      border: Border.all(
-                        color: colors.border,
-                        width: AppBorders.regular,
-                      ),
-                    ),
-                    child: Icon(
-                      Icons.calendar_month_outlined,
-                      size: 20,
-                      color: colors.onAccentSurface,
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    child: Text(
-                      'Balance del mes',
-                      style: Theme.of(context).textTheme.titleSmall,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.md),
-              IntrinsicHeight(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: <Widget>[
-                    Expanded(
-                      child: _Cifra(
-                        label: 'Gastado',
-                        amount: resumen.gastoRealTotal,
-                        tone: NeoMoneyTone.expense,
-                      ),
-                    ),
-                    const SizedBox(width: AppSpacing.md),
-                    Expanded(
-                      child: _Cifra(
-                        label: 'Disponible',
-                        amount: resumen.disponibleReal,
-                        tone: resumen.disponibleReal < Decimal.zero
-                            ? NeoMoneyTone.expense
-                            : NeoMoneyTone.income,
-                      ),
-                    ),
-                  ],
+              Center(
+                child: Text(
+                  'Balance del mes',
+                  style: Theme.of(context).textTheme.titleSmall,
                 ),
               ),
               if (balance != null) ...<Widget>[
-                const SizedBox(height: AppSpacing.md),
+                const SizedBox(height: AppSpacing.sm),
                 NeoProgress(
                   value: balance.progreso,
                   tone: balance.tone,
-                  label: 'de ${Money.formatClp(resumen.ingresoReal)}',
-                  trailingLabel: '${balance.porcentaje} % gastado',
+                  height: AppSpacing.lg,
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                Center(
+                  child: Text(
+                    '${balance.porcentaje} % gastado',
+                    style: Theme.of(context).textTheme.bodyMedium,
+                    textAlign: TextAlign.center,
+                  ),
                 ),
               ] else ...<Widget>[
                 const SizedBox(height: AppSpacing.sm),
@@ -199,34 +157,6 @@ class TarjetaBalanceMes extends ConsumerWidget {
           ),
         );
       },
-    );
-  }
-}
-
-class _Cifra extends StatelessWidget {
-  const _Cifra({
-    required this.label,
-    required this.amount,
-    required this.tone,
-  });
-
-  final String label;
-  final Decimal amount;
-  final NeoMoneyTone tone;
-
-  @override
-  Widget build(BuildContext context) {
-    final SaveUpColors colors = Theme.of(context).extension<SaveUpColors>()!;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        Text(
-          label.toUpperCase(),
-          style: AppTypography.label(size: 11, color: colors.muted),
-        ),
-        const SizedBox(height: AppSpacing.xs),
-        NeoMoneyText(amount: amount, size: NeoMoneySize.title, tone: tone),
-      ],
     );
   }
 }

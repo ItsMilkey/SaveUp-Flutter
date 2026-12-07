@@ -48,12 +48,14 @@ class NeoBadge extends StatelessWidget {
             Icon(icon, size: 12, color: foreground),
             const SizedBox(width: AppSpacing.xs),
           ],
-          Text(
-            label,
-            style: AppTypography.text(
-              size: 11,
-              weight: FontWeight.w600,
-              color: foreground,
+          Flexible(
+            child: Text(
+              label,
+              style: AppTypography.text(
+                size: 11,
+                weight: FontWeight.w600,
+                color: foreground,
+              ),
             ),
           ),
         ],

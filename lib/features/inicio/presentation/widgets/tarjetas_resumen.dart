@@ -52,20 +52,25 @@ CalendarDate _hoy() {
 
 /// Tarjeta de resumen de Inicio: meta de ahorro destacada e ingresos del mes.
 ///
-/// Cada tarjeta resuelve su propio estado (cargando / error con reintento /
+/// Cada columna resuelve su propio estado (cargando / error con reintento /
 /// vacío) para que una petición caída no tumbe a la otra.
 class TarjetasResumen extends StatelessWidget {
   const TarjetasResumen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return const Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        _TarjetaMeta(),
-        SizedBox(height: AppSpacing.md),
-        _TarjetaIngresos(),
-      ],
+    return const NeoSurface(
+      padding: EdgeInsets.zero,
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Expanded(child: _TarjetaMeta()),
+            VerticalDivider(width: AppBorders.thin, thickness: AppBorders.thin),
+            Expanded(child: _TarjetaIngresos()),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -79,13 +84,13 @@ class _TarjetaMeta extends ConsumerWidget {
     final AsyncValue<List<MetaAhorro>> metas = ref.watch(metasProvider);
 
     return metas.when(
-      loading: () => NeoStatCard(
+      loading: () => _SummaryColumn(
         label: 'Meta de ahorro',
         icon: Icons.savings_outlined,
         accent: colors.tertiary,
         value: const _ValorCargando(),
       ),
-      error: (Object error, StackTrace _) => NeoStatCard(
+      error: (Object error, StackTrace _) => _SummaryColumn(
         label: 'Meta de ahorro',
         icon: Icons.savings_outlined,
         accent: colors.tertiary,
@@ -97,7 +102,7 @@ class _TarjetaMeta extends ConsumerWidget {
       data: (List<MetaAhorro> lista) {
         final MetaAhorro? meta = metaDestacada(lista, _hoy());
         if (meta == null) {
-          return NeoStatCard(
+          return _SummaryColumn(
             label: 'Meta de ahorro',
             icon: Icons.savings_outlined,
             accent: colors.tertiary,
@@ -109,7 +114,7 @@ class _TarjetaMeta extends ConsumerWidget {
           );
         }
         final Decimal? objetivo = meta.montoObjetivo;
-        return NeoStatCard(
+        return _SummaryColumn(
           label: 'Meta de ahorro',
           icon: Icons.savings_outlined,
           accent: colors.tertiary,
@@ -126,7 +131,8 @@ class _TarjetaMeta extends ConsumerWidget {
               const SizedBox(height: AppSpacing.xs),
               NeoMoneyText(
                 amount: meta.montoActual,
-                size: NeoMoneySize.title,
+                size: NeoMoneySize.body,
+                maxLines: null,
                 tone: NeoMoneyTone.savings,
               ),
               if (objetivo != null && objetivo > Decimal.zero) ...<Widget>[
@@ -134,8 +140,12 @@ class _TarjetaMeta extends ConsumerWidget {
                 NeoProgress(
                   value: _progreso(meta.montoActual, objetivo),
                   color: colors.tertiary,
-                  label: 'de ${Money.formatClp(objetivo)}',
-                  trailingLabel: '${_porcentaje(meta.montoActual, objetivo)} %',
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  '${_porcentaje(meta.montoActual, objetivo)} % · '
+                  'de ${Money.formatClp(objetivo)}',
+                  style: Theme.of(context).textTheme.bodySmall,
                 ),
               ],
             ],
@@ -169,13 +179,13 @@ class _TarjetaIngresos extends ConsumerWidget {
     final AsyncValue<PlanMensual> resumen = ref.watch(resumenMesProvider);
 
     return resumen.when(
-      loading: () => NeoStatCard(
+      loading: () => _SummaryColumn(
         label: 'Ingresos del mes',
         icon: Icons.payments_outlined,
         accent: colors.success,
         value: const _ValorCargando(),
       ),
-      error: (Object error, StackTrace _) => NeoStatCard(
+      error: (Object error, StackTrace _) => _SummaryColumn(
         label: 'Ingresos del mes',
         icon: Icons.payments_outlined,
         accent: colors.success,
@@ -184,13 +194,14 @@ class _TarjetaIngresos extends ConsumerWidget {
           onRetry: () => ref.invalidate(resumenMesProvider),
         ),
       ),
-      data: (PlanMensual plan) => NeoStatCard(
+      data: (PlanMensual plan) => _SummaryColumn(
         label: 'Ingresos del mes',
         icon: Icons.payments_outlined,
         accent: colors.success,
         value: NeoMoneyText(
           amount: plan.calculo.resumen.ingresoReal,
-          size: NeoMoneySize.title,
+          size: NeoMoneySize.body,
+          maxLines: null,
           tone: NeoMoneyTone.income,
         ),
       ),
@@ -212,7 +223,9 @@ class _ValorCargando extends StatelessWidget {
           child: CircularProgressIndicator(strokeWidth: 2, color: colors.ink),
         ),
         const SizedBox(width: AppSpacing.sm),
-        Text('Cargando…', style: Theme.of(context).textTheme.bodySmall),
+        Expanded(
+          child: Text('Cargando…', style: Theme.of(context).textTheme.bodySmall),
+        ),
       ],
     );
   }
@@ -240,6 +253,64 @@ class _ValorError extends StatelessWidget {
           onPressed: onRetry,
         ),
       ],
+    );
+  }
+}
+
+class _SummaryColumn extends StatelessWidget {
+  const _SummaryColumn({
+    required this.label,
+    required this.icon,
+    required this.accent,
+    required this.value,
+    this.onTap,
+  });
+
+  final String label;
+  final IconData icon;
+  final Color accent;
+  final Widget value;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final SaveUpColors colors = Theme.of(context).extension<SaveUpColors>()!;
+    final Widget content = Padding(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          DecoratedBox(
+            decoration: BoxDecoration(
+              color: accent,
+              borderRadius: AppRadii.smAll,
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.xs),
+              child: Icon(icon, color: colors.onAccentSurface),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            label.toUpperCase(),
+            style: AppTypography.label(size: 11, color: colors.muted),
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          value,
+        ],
+      ),
+    );
+    if (onTap == null) {
+      return content;
+    }
+    return Material(
+      color: Colors.transparent,
+      borderRadius: AppRadii.mdAll,
+      child: InkWell(
+        borderRadius: AppRadii.mdAll,
+        onTap: onTap,
+        child: content,
+      ),
     );
   }
 }

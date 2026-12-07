@@ -18,6 +18,7 @@ class NeoSliverAppBar extends StatelessWidget {
     this.brand = false,
     this.centerTitle = false,
     this.leading,
+    this.backgroundColor,
     this.actions = const <Widget>[],
     this.floating = false,
     this.pinned = false,
@@ -29,6 +30,7 @@ class NeoSliverAppBar extends StatelessWidget {
   final bool brand;
   final bool centerTitle;
   final Widget? leading;
+  final Color? backgroundColor;
   final List<Widget> actions;
   final bool floating;
   final bool pinned;
@@ -55,7 +57,7 @@ class NeoSliverAppBar extends StatelessWidget {
       floating: floating,
       pinned: pinned,
       snap: snap,
-      backgroundColor: colors.canvas,
+      backgroundColor: backgroundColor ?? colors.canvas,
       foregroundColor: colors.ink,
       surfaceTintColor: Colors.transparent,
       elevation: 0,

@@ -114,18 +114,19 @@ class _NeoMenuPanelBody extends StatelessWidget {
       0.0,
       380.0,
     );
-    return Material(
-      key: const ValueKey<String>('neo-menu-panel'),
-      color: colors.surface,
-      child: Container(
-        width: width,
-        height: double.infinity,
-        decoration: BoxDecoration(
-          border: Border(
-            left: BorderSide(color: colors.border, width: AppBorders.bold),
-          ),
-          boxShadow: shadows.lg,
+    return Container(
+      width: width,
+      height: double.infinity,
+      decoration: BoxDecoration(
+        color: colors.menuPanel,
+        border: Border(
+          left: BorderSide(color: colors.border, width: AppBorders.bold),
         ),
+        boxShadow: shadows.lg,
+      ),
+      child: Material(
+        key: const ValueKey<String>('neo-menu-panel'),
+        type: MaterialType.transparency,
         child: SafeArea(
           left: false,
           child: Column(

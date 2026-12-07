@@ -25,11 +25,13 @@ sobre la actividad de colaboraciones.
 ## Alcance
 
 - **Inicio** (`/home`, nuevo `features/inicio`): app bar de marca con campana y `≡`; saludo;
-  tarjeta de saldo total; tarjeta de resumen con la meta de ahorro destacada y los ingresos del
-  mes; tarjeta de movimientos recientes con «Ver todos»; FAB compacto «Nuevo». Una sola pantalla
-  con scroll; la tarjeta de resumen siempre visible bajo el saldo.
+  saldo total sobre el fondo con chips de entradas y gastos del mes; una tarjeta de resumen
+  con dos columnas separadas por una línea (meta destacada e ingresos del mes); tarjeta
+  «Movimientos» con las filas y «Ver todos» en la cabecera. «Nuevo» se fija sobre la navegación,
+  fuera del área desplazable.
 - **Movimientos** (`/movimientos`, dentro del shell): app bar con volver; tarjeta de balance del
-  mes con barra y «x % gastado»; fila «Filtrar por» con categoría y fecha (se conserva tipo);
+  mes con barra gruesa y «x % gastado» debajo; control «Filtrar por» con dos selectores,
+  categoría y fecha (tipo dentro de la hoja de categoría, fechas desde/hasta en la de fecha);
   lista con icono de categoría y tinte por signo. Se conservan scroll infinito, pull-to-refresh,
   swipe para eliminar y tap para editar.
 - **Navegación**: destinos `Inicio · Deudas · Plan · Presupuesto · Metas`; se elimina «Más» como
@@ -39,6 +41,8 @@ sobre la actividad de colaboraciones.
   Eliminar cuenta y Cerrar sesión (Design System solo en debug).
 - **Campana**: badge con eventos `accionRequerida || !leida`; hoja con la actividad; marcar
   leído y navegar a Colaboraciones. Una sola petición a `GET /colaboraciones/actividad/me`.
+- La referencia a color usa un encabezado naranja, paneles azules para los movimientos y
+  un fondo celeste para el menú. Las superficies se adaptan a claro, oscuro y Bold.
 - Tokens y componentes del design system como única fuente; tres temas obligatorios.
 
 ## Decisiones de presentación
