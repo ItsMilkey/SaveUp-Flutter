@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:saveup_app/core/network/token_store.dart';
 import 'package:saveup_app/core/time/calendar_date.dart';
+import 'package:saveup_app/features/inicio/presentation/widgets/movimientos_recientes.dart';
 import 'package:saveup_app/features/inicio/presentation/widgets/tarjetas_resumen.dart';
 import 'package:saveup_app/features/metas/domain/meta_ahorro.dart';
 import 'package:saveup_app/features/movimientos/presentation/widgets/movimiento_fila.dart';
@@ -172,9 +173,12 @@ void main() {
     };
   }
 
-  Future<void> abrirInicio(WidgetTester tester) async {
+  Future<void> abrirInicio(
+    WidgetTester tester, {
+    Size size = const Size(420, 1600),
+  }) async {
     // Alto suficiente para que el sliver construya las tarjetas y la lista.
-    tester.view.physicalSize = const Size(420, 1600);
+    tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -247,6 +251,40 @@ void main() {
     expect(find.text('Movimiento 6'), findsNothing);
     expect(find.text('Ver todos'), findsOneWidget);
     expect(find.text('Nuevo'), findsOneWidget);
+  });
+
+  testWidgets('el saldo se reduce con el scroll y el resumen es más angosto', (
+    WidgetTester tester,
+  ) async {
+    adapter.handler = inicio(
+      movimientos: <Map<String, Object?>>[
+        for (int i = 1; i <= 5; i++)
+          movimientoJson(id: i, monto: -1000, descripcion: 'Movimiento $i'),
+      ],
+    );
+
+    await abrirInicio(tester, size: const Size(360, 640));
+
+    final Finder amount = find.text(r'$1.234.567');
+    double amountSize() => tester.widget<Text>(amount).style!.fontSize!;
+    expect(amountSize(), 48);
+    expect(tester.getCenter(amount).dx, 180);
+    expect(
+      tester.getSize(find.byType(TarjetasResumen)).width,
+      lessThan(tester.getSize(find.byType(MovimientosRecientes)).width),
+    );
+
+    final ScrollPosition position = tester.state<ScrollableState>(
+      find.byType(Scrollable).first,
+    ).position;
+    position.jumpTo(24);
+    await tester.pump();
+    expect(amountSize(), 40);
+
+    position.jumpTo(48);
+    await tester.pump();
+    expect(amountSize(), 32);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('sin metas: estado vacío de la tarjeta y el resto carga', (

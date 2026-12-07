@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/design_system/design_system.dart';
+import '../features/inicio/presentation/widgets/home_panel_frame.dart';
 import 'routes.dart';
 
 /// Shell de navegación principal:
@@ -55,14 +56,18 @@ class AppShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final SaveUpColors colors = Theme.of(context).extension<SaveUpColors>()!;
+    final bool isHome = location == AppRoutes.home;
+    final Widget navigation = NeoBottomNav(
+      destinations: _destinations,
+      selectedIndex: _indicePara(location),
+      onSelected: (int index) => GoRouter.of(context).go(_rutas[index]),
+    );
     return NeoScaffold(
-      backgroundColor: location == AppRoutes.home ? colors.surfaceAlt : null,
+      backgroundColor: isHome ? colors.dashboardHeader : null,
       body: child,
-      bottomNavigationBar: NeoBottomNav(
-        destinations: _destinations,
-        selectedIndex: _indicePara(location),
-        onSelected: (int index) => GoRouter.of(context).go(_rutas[index]),
-      ),
+      bottomNavigationBar: isHome
+          ? HomePanelFrame(bottom: true, child: navigation)
+          : navigation,
     );
   }
 

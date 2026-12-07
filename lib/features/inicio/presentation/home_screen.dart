@@ -1,4 +1,7 @@
+import 'dart:ui' show lerpDouble;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show SliverConstraints;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -12,6 +15,7 @@ import '../../movimientos/presentation/movimientos_controller.dart';
 import '../../movimientos/presentation/widgets/nuevo_movimiento_footer.dart';
 import '../../presupuesto/domain/plan_mensual.dart';
 import '../../presupuesto/presentation/controllers/resumen_mes_controller.dart';
+import 'widgets/home_panel_frame.dart';
 import 'widgets/movimientos_recientes.dart';
 import 'widgets/saludo_inicio.dart';
 import 'widgets/tarjeta_saldo_total.dart';
@@ -29,6 +33,8 @@ class HomeScreen extends ConsumerStatefulWidget {
 }
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
+  static const double _collapseDistance = AppSpacing.xxxl;
+
   @override
   void initState() {
     super.initState();
@@ -70,99 +76,105 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final MovimientosState estado = ref.watch(movimientosProvider);
     final ThemeData theme = Theme.of(context);
     final SaveUpColors colors = theme.extension<SaveUpColors>()!;
+    final bool reduceMotion = MediaQuery.disableAnimationsOf(context);
 
     return NeoScaffold(
-      backgroundColor: colors.surfaceAlt,
+      backgroundColor: colors.dashboardHeader,
+      appBar: AppBar(
+        title: Text(
+          AppConfig.appName,
+          style: AppTypography.display(size: 20, color: colors.ink),
+        ),
+        centerTitle: true,
+        toolbarHeight: 64,
+        backgroundColor: colors.dashboardHeader,
+        scrolledUnderElevation: 0,
+        actions: const <Widget>[
+          ActividadBellButton(),
+          MenuLateralButton(),
+        ],
+      ),
       body: RefreshIndicator(
         onRefresh: _refrescar,
         child: CustomScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
           slivers: <Widget>[
-            NeoSliverAppBar(
-              title: AppConfig.appName,
-              brand: true,
-              brandSize: 20,
-              centerTitle: true,
-              showDivider: false,
-              floating: true,
-              snap: true,
-              toolbarHeight: 64,
-              backgroundColor: colors.dashboardHeader,
-              actions: const <Widget>[
-                ActividadBellButton(),
-                MenuLateralButton(),
-              ],
+            SliverLayoutBuilder(
+              builder: (BuildContext context, SliverConstraints constraints) {
+                final double collapseOffset = reduceMotion
+                    ? 0
+                    : constraints.scrollOffset.clamp(0.0, _collapseDistance);
+                final double expanded = reduceMotion
+                    ? 0
+                    : 1 - collapseOffset / _collapseDistance;
+                return SliverToBoxAdapter(
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      AppSpacing.lg,
+                      AppSpacing.md + collapseOffset,
+                      AppSpacing.lg,
+                      AppSpacing.lg,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: <Widget>[
+                        SaludoInicio(
+                          fontSize: lerpDouble(14, 22, expanded)!,
+                        ),
+                        const SizedBox(height: AppSpacing.sm),
+                        TarjetaSaldoTotal(
+                          estado: estado,
+                          amountSize: lerpDouble(32, 48, expanded)!,
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
             ),
             SliverToBoxAdapter(
-              child: ColoredBox(
-                color: colors.dashboardHeader,
+              child: HomePanelFrame(
+                top: true,
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.sm,
                     AppSpacing.lg,
+                    AppSpacing.sm,
                     AppSpacing.md,
-                    AppSpacing.lg,
-                    AppSpacing.lg,
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: <Widget>[
-                      const SaludoInicio(),
+                      const Padding(
+                        padding: EdgeInsets.symmetric(horizontal: AppSpacing.md),
+                        child: TarjetasResumen(),
+                      ),
                       const SizedBox(height: AppSpacing.md),
-                      TarjetaSaldoTotal(estado: estado),
+                      MovimientosRecientes(estado: estado),
                     ],
                   ),
                 ),
               ),
             ),
-            SliverToBoxAdapter(
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: <Widget>[
-                  Positioned(
-                    top: 0,
-                    left: 0,
-                    right: 0,
-                    height: AppRadii.xl,
-                    child: ColoredBox(color: colors.dashboardHeader),
-                  ),
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: colors.surfaceAlt,
-                      borderRadius: const BorderRadius.vertical(
-                        top: Radius.circular(AppRadii.xl),
-                      ),
-                      boxShadow: <BoxShadow>[
-                        BoxShadow(
-                          color: theme.shadowColor.withValues(alpha: 0.32),
-                          offset: const Offset(0, -AppSpacing.xs),
-                          blurRadius: AppSpacing.md,
-                        ),
-                      ],
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(
-                        AppSpacing.lg,
-                        AppSpacing.lg,
-                        AppSpacing.lg,
-                        AppSpacing.md,
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: <Widget>[
-                          const TarjetasResumen(),
-                          const SizedBox(height: AppSpacing.md),
-                          MovimientosRecientes(estado: estado),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+            SliverLayoutBuilder(
+              builder: (BuildContext context, SliverConstraints constraints) {
+                // Los estados con poco contenido también permiten plegar el saldo.
+                final double minimumScroll = reduceMotion ? 0 : _collapseDistance;
+                final double remaining = (
+                  constraints.viewportMainAxisExtent + minimumScroll -
+                  constraints.precedingScrollExtent
+                ).clamp(0.0, double.infinity);
+                return SliverToBoxAdapter(
+                  child: HomePanelFrame(child: SizedBox(height: remaining)),
+                );
+              },
             ),
           ],
         ),
       ),
-      bottomNavigationBar: NuevoMovimientoFooter(onPressed: _nuevoMovimiento),
+      bottomNavigationBar: HomePanelFrame(
+        child: NuevoMovimientoFooter(onPressed: _nuevoMovimiento),
+      ),
     );
   }
 }

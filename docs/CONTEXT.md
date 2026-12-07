@@ -331,8 +331,9 @@ Un `codigo` desconocido cae en una falla genérica conservando status y `detail`
   contrato ni agrega endpoints: el keep-alive del servidor se resuelve fuera de la app
   (`backend/infra/keepalive-worker/`) y esta capa solo cubre el caso residual.
 - **D18 — Inicio y Movimientos son pantallas distintas.** `/home` muestra el saludo y el saldo
-  total con chips de entradas y gastos del mes. Una tarjeta de ancho completo agrupa el resumen
-  de dos columnas y los recientes con «Ver todos» y se prolonga hasta la navegación.
+  total centrados con chips de entradas y gastos del mes. El saludo y el monto se compactan al
+  desplazar Inicio. Una tarjeta principal agrupa el resumen de dos columnas y los recientes
+  con «Ver todos». Su contorno se prolonga hasta la navegación.
   `/movimientos` (dentro del shell, con volver) concentra el balance con el porcentaje bajo
   la barra, los selectores de categoría y fecha y la lista paginada. «Nuevo» queda sobre la
   navegación sin ocupar el área de scroll. Los agregados son **mensuales**: ingresos y balance salen de

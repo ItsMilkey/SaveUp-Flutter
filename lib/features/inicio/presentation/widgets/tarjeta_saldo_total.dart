@@ -14,9 +14,14 @@ import '../../../presupuesto/presentation/controllers/resumen_mes_controller.dar
 /// El dato sale de `GET /saldos/me` a través de `movimientosProvider`, que
 /// Inicio y Movimientos comparten.
 class TarjetaSaldoTotal extends ConsumerWidget {
-  const TarjetaSaldoTotal({super.key, required this.estado});
+  const TarjetaSaldoTotal({
+    super.key,
+    required this.estado,
+    required this.amountSize,
+  });
 
   final MovimientosState estado;
+  final double amountSize;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -69,16 +74,17 @@ class TarjetaSaldoTotal extends ConsumerWidget {
       final ResumenCalculado? resumen =
           ref.watch(resumenMesProvider).value?.calculo.resumen;
       content = Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: <Widget>[
-          NeoMoneyText(
-            amount: saldo,
-            size: NeoMoneySize.display,
-            maxLines: null,
+          Text(
+            Money.formatClp(saldo),
+            textAlign: TextAlign.center,
+            style: AppTypography.display(size: amountSize, color: colors.ink),
           ),
           if (resumen != null) ...<Widget>[
             const SizedBox(height: AppSpacing.xs),
             Wrap(
+              alignment: WrapAlignment.center,
               spacing: AppSpacing.sm,
               runSpacing: AppSpacing.xs,
               children: <Widget>[
@@ -102,15 +108,16 @@ class TarjetaSaldoTotal extends ConsumerWidget {
     }
 
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
         Row(
+          mainAxisAlignment: MainAxisAlignment.center,
           children: <Widget>[
             Icon(Icons.account_balance_wallet, color: colors.ink),
             const SizedBox(width: AppSpacing.sm),
-            Expanded(
+            Flexible(
               child: Text(
                 'Saldo total',
+                textAlign: TextAlign.center,
                 style: theme.textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.w700,
                 ),

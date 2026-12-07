@@ -253,10 +253,13 @@ class _ValorError extends StatelessWidget {
           style: Theme.of(context).textTheme.bodySmall,
         ),
         const SizedBox(height: AppSpacing.xs),
-        NeoButton(
-          label: 'Reintentar',
-          variant: NeoButtonVariant.ghost,
+        TextButton(
+          style: TextButton.styleFrom(
+            minimumSize: const Size(48, 48),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
+          ),
           onPressed: onRetry,
+          child: const Text('Reintentar', textAlign: TextAlign.center),
         ),
       ],
     );

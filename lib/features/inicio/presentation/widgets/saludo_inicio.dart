@@ -7,7 +7,9 @@ import '../../../auth/presentation/auth_controllers.dart';
 
 /// Saludo personalizado sobre el saldo de Inicio.
 class SaludoInicio extends ConsumerWidget {
-  const SaludoInicio({super.key});
+  const SaludoInicio({super.key, required this.fontSize});
+
+  final double fontSize;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -22,24 +24,21 @@ class SaludoInicio extends ConsumerWidget {
     final SaveUpColors colors = Theme.of(context).extension<SaveUpColors>()!;
     return Text.rich(
       TextSpan(
+        style: AppTypography.text(size: fontSize, color: colors.ink),
         children: <InlineSpan>[
-          TextSpan(
-            text: '¡Hola, ',
-            style: Theme.of(context).textTheme.bodyMedium,
-          ),
+          const TextSpan(text: '¡Hola, '),
           TextSpan(
             text: nombre,
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+            style: AppTypography.text(
+              size: fontSize,
               color: colors.ink,
-              fontWeight: FontWeight.w700,
+              weight: FontWeight.w700,
             ),
           ),
-          TextSpan(
-            text: '!',
-            style: Theme.of(context).textTheme.bodyMedium,
-          ),
+          const TextSpan(text: '!'),
         ],
       ),
+      textAlign: TextAlign.center,
     );
   }
 }

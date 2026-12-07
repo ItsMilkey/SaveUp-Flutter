@@ -25,10 +25,11 @@ sobre la actividad de colaboraciones.
 ## Alcance
 
 - **Inicio** (`/home`, nuevo `features/inicio`): app bar de marca con campana y `≡`; saludo;
-  saldo total destacado sobre el fondo naranja con chips de entradas y gastos del mes. La
-  tarjeta crema con sombra nace debajo del saldo y se prolonga hasta la navegación. Las flechas
+  saldo total centrado sobre el fondo naranja con chips de entradas y gastos del mes. El saludo
+  y el monto se reducen durante los primeros 48 dp de scroll. La tarjeta crema conserva el
+  contorno desde el borde superior hasta la navegación. Las flechas
   verde y roja identifican los montos de entradas y gastos. La tarjeta agrupa el resumen
-  compacto en dos columnas y «Movimientos» con sus filas y «Ver todos». La marca va centrada
+  compacto en dos columnas, más angosto que la tarjeta «Movimientos» con sus filas y «Ver todos». La marca va centrada
   en el encabezado sin línea divisoria. «Nuevo» se fija sobre la navegación, fuera del área
   desplazable.
 - **Movimientos** (`/movimientos`, dentro del shell): app bar con volver; tarjeta de balance del
