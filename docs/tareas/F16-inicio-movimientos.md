@@ -104,5 +104,5 @@ sobre la actividad de colaboraciones.
 | 1 · Design system | `NeoProgress`, `NeoStatCard`, `NeoFilterChip`, `NeoMenuPanel`, `NeoNotificationButton` con showcase, tests y goldens | cerrado (`3b84cbb`) |
 | 2 · Navegación | cinco destinos con Metas, `≡` en las raíces, `/movimientos` en el shell | cerrado (`c676f2b`) |
 | 3 · Inicio | `HomeScreen` en `/home`, saldo, resumen (meta destacada e ingresos), recientes y FAB | cerrado (`e8657b5`) |
-| 4 · Movimientos | balance del mes con «x % gastado», filtros por categoría y fecha, fila con icono | cerrado |
-| 5 · Campana y cierre | `≡` con cabecera de usuario y campana con `GET /colaboraciones/actividad/me` | pendiente |
+| 4 · Movimientos | balance del mes con «x % gastado», filtros por categoría y fecha, fila con icono | cerrado (`0d540ae`) |
+| 5 · Campana y cierre | `≡` con cabecera de usuario y campana con `GET /colaboraciones/actividad/me` | cerrado (commit de cierre de F16) |

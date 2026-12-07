@@ -456,4 +456,31 @@ void main() {
     );
     expect(salida.esSalidaDeuda, isTrue);
   });
+
+  test('listarActividad pide solo la actividad y la parsea', () async {
+    adapter.handler = (RequestOptions options) async {
+      expect(options.method, 'GET');
+      expect(options.path, '/colaboraciones/actividad/me');
+      return jsonResponse(<Object?>[
+        <String, Object?>{
+          'id': 9,
+          'tipo': 'MOVIMIENTO_PENDIENTE',
+          'tipoRecurso': 'META',
+          'recursoId': 4,
+          'accionRequerida': true,
+          'leida': false,
+          'creadoEn': '2026-12-01T12:00:00.000Z',
+        },
+      ]);
+    };
+
+    final List<ActividadColaborativa> actividad = await repository
+        .listarActividad();
+
+    expect(actividad, hasLength(1));
+    expect(actividad.single.id, 9);
+    expect(actividad.single.tipo, 'MOVIMIENTO_PENDIENTE');
+    expect(actividad.single.accionRequerida, isTrue);
+    expect(actividad.single.leida, isFalse);
+  });
 }

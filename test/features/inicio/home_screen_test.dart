@@ -53,6 +53,22 @@ Map<String, Object?> metaJson({
   'montoActual': montoActual,
 };
 
+Map<String, Object?> actividadJson({
+  required int id,
+  String tipo = 'INVITACION',
+  bool accionRequerida = false,
+  bool leida = false,
+  String creadoEn = '2026-12-01T12:00:00.000Z',
+}) => <String, Object?>{
+  'id': id,
+  'tipo': tipo,
+  'tipoRecurso': 'META',
+  'recursoId': 1,
+  'accionRequerida': accionRequerida,
+  'leida': leida,
+  'creadoEn': creadoEn,
+};
+
 void main() {
   group('metaDestacada (D-C)', () {
     final CalendarDate hoy = CalendarDate(2026, 12, 3);
@@ -113,6 +129,7 @@ void main() {
     ResponseBody Function()? metas,
     ResponseBody Function()? plan,
     List<Map<String, Object?>> movimientos = const <Map<String, Object?>>[],
+    List<Map<String, Object?>> actividad = const <Map<String, Object?>>[],
   }) {
     return (RequestOptions options) async {
       if (options.path.endsWith('/app/version')) {
@@ -123,6 +140,19 @@ void main() {
       }
       if (options.path.endsWith('/saldos/me')) {
         return saldoResponse(saldo: 1234567);
+      }
+      if (options.path.endsWith('/colaboraciones/actividad/me')) {
+        return jsonResponse(actividad);
+      }
+      if (options.method == 'PATCH' &&
+          options.path.contains('/colaboraciones/actividad/')) {
+        return ResponseBody.fromString('', 204);
+      }
+      if (options.path.endsWith('/colaboraciones/metas/me') ||
+          options.path.endsWith('/colaboraciones/deudas-directas/me') ||
+          options.path.endsWith('/colaboraciones/deudas-grupales/me') ||
+          options.path.endsWith('/colaboraciones/invitaciones/me')) {
+        return jsonResponse(<Object?>[]);
       }
       if (options.path.endsWith('/movimientos/paginados/me')) {
         return jsonResponse(<String, Object?>{
@@ -289,6 +319,67 @@ void main() {
     expect(find.text('Nuevo'), findsOneWidget);
     expect(find.text('7 movimiento(s)'), findsOneWidget);
     expect(find.byType(MovimientoFila), findsNWidgets(7));
+  });
+
+  testWidgets('la campana cuenta acción requerida y no leídas', (
+    WidgetTester tester,
+  ) async {
+    adapter.handler = inicio(
+      actividad: <Map<String, Object?>>[
+        actividadJson(id: 1, accionRequerida: true, leida: true),
+        actividadJson(id: 2),
+        actividadJson(id: 3, leida: true),
+      ],
+    );
+
+    await abrirInicio(tester);
+
+    expect(find.byTooltip('Notificaciones, 2 sin leer'), findsOneWidget);
+  });
+
+  testWidgets('la campana abre la actividad y «Ver todo» va a Colaboraciones', (
+    WidgetTester tester,
+  ) async {
+    adapter.handler = inicio(
+      actividad: <Map<String, Object?>>[actividadJson(id: 1)],
+    );
+
+    await abrirInicio(tester);
+    await tester.tap(find.byTooltip('Notificaciones, 1 sin leer'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Actividad'), findsOneWidget);
+    expect(find.text('Nueva invitación'), findsOneWidget);
+    expect(find.text('Ver todo'), findsOneWidget);
+
+    await tester.tap(find.text('Ver todo'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Colaboraciones'), findsOneWidget);
+  });
+
+  testWidgets('abrir una novedad la marca leída y navega', (
+    WidgetTester tester,
+  ) async {
+    adapter.handler = inicio(
+      actividad: <Map<String, Object?>>[actividadJson(id: 5)],
+    );
+
+    await abrirInicio(tester);
+    await tester.tap(find.byTooltip('Notificaciones, 1 sin leer'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Nueva invitación'));
+    await tester.pumpAndSettle();
+
+    expect(
+      adapter.requests.where(
+        (RequestOptions r) =>
+            r.method == 'PATCH' &&
+            r.path.endsWith('/colaboraciones/actividad/5/leida'),
+      ),
+      hasLength(1),
+    );
+    expect(find.text('Colaboraciones'), findsOneWidget);
   });
 }
 

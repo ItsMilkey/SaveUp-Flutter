@@ -42,6 +42,9 @@ void main() {
       if (options.path.endsWith('/metas/me')) {
         return jsonResponse(<Object?>[]);
       }
+      if (options.path.endsWith('/colaboraciones/actividad/me')) {
+        return jsonResponse(<Object?>[]);
+      }
       if (options.path.contains('/planes/')) {
         return planResumenResponse();
       }

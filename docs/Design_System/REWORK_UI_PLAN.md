@@ -365,7 +365,7 @@ Estados posibles: `pendiente` → `en curso` → `gate verde` → `cerrada`.
 
 > **F16 (`docs/tareas/F16-inicio-movimientos.md`)** ejecuta la ola 1 (Movimientos) y la ola 2
 > (Inicio) con el esquema aprobado el 2026-12-01, e incluye el cambio de navegación D19 (Metas
-> como destino, menú `≡` y campana). Plan cerrado; lote 1 (design system) en curso.
+> como destino, menú `≡` y campana). Los cinco lotes quedaron cerrados el 2026-12-06.
 
 ---
 
@@ -453,6 +453,7 @@ Un lote está hecho cuando:
 | 2026-12-01 | F3 | Lote 2 de F16: nav `Inicio · Deudas · Plan · Presupuesto · Metas`, `≡` en las cinco raíces, `/movimientos` en el shell, Metas sin botón volver y `dragSelectable` retirado; golden de navegación regenerado y revisado. | F16; D19; analyze 0 issues · suite en verde |
 | 2026-12-03 | F4 | Lote 3 de F16: `HomeScreen` nuevo en `/home` (saludo, saldo total, meta destacada + ingresos del mes desde `GET /planes/{mes}`, cinco recientes con «Ver todos», FAB «Nuevo»); `MovimientosScreen` queda en `/movimientos` y ambos comparten `movimientosProvider` con `asegurarInicializado()`. `MovimientoFila` y `SaludoInicio` extraídos; el filtro conserva `categoriaId`. | F16; D18; analyze 0 issues · 574/574 |
 | 2026-12-03 | F4 | Lote 4 de F16: Movimientos abre con el balance del mes (`gastoRealTotal / ingresoReal`, «x % gastado» y barra oculta sin ingreso) y filtros en chips: categoría (hoja con todas las categorías), desde/hasta y tipo (hoja «Todos los tipos»). El FAB queda «Nuevo» como en Inicio y `NeoFilterChip` recorta la etiqueta a escala 2.0. Se corrigen literales mojibake del test del design system. | F16; D18; analyze 0 issues · 582/582 |
+| 2026-12-06 | F4 | Lote 5 de F16: campana de Inicio con `GET /colaboraciones/actividad/me` como lectura propia (una petición, sin el snapshot de cinco), conteo `accionRequerida \|\| !leida`, hoja con el detalle, marca leída (PATCH) e invalidación de actividad y snapshot antes de navegar a Colaboraciones. `≡` conserva la cabecera de usuario. Verificado en emulador con backend local: claro, oscuro y Bold, escala 1.0 y 2.0, sin overflow. | F16; D19; analyze 0 issues · 588/588 |
 
 ---
 

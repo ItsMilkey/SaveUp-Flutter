@@ -6,6 +6,7 @@ import '../../../app/config.dart';
 import '../../../app/routes.dart';
 import '../../../app/widgets/menu_lateral_button.dart';
 import '../../../core/design_system/design_system.dart';
+import '../../colaboraciones/presentation/widgets/actividad_bell_button.dart';
 import '../../metas/presentation/controllers/metas_controller.dart';
 import '../../movimientos/presentation/movimientos_controller.dart';
 import '../../presupuesto/domain/plan_mensual.dart';
@@ -80,7 +81,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               floating: true,
               snap: true,
               toolbarHeight: 64,
-              actions: <Widget>[MenuLateralButton()],
+              actions: <Widget>[
+                ActividadBellButton(),
+                MenuLateralButton(),
+              ],
             ),
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(

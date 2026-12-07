@@ -117,6 +117,9 @@ void main() {
       if (options.path.endsWith('/metas/me')) {
         return jsonResponse(<Object?>[]);
       }
+      if (options.path.endsWith('/colaboraciones/actividad/me')) {
+        return jsonResponse(<Object?>[]);
+      }
       if (options.path.contains('/planes/')) {
         return planResumenResponse();
       }
@@ -149,6 +152,9 @@ void main() {
         return paginaVaciaResponse();
       }
       if (options.path.endsWith('/metas/me')) {
+        return jsonResponse(<Object?>[]);
+      }
+      if (options.path.endsWith('/colaboraciones/actividad/me')) {
         return jsonResponse(<Object?>[]);
       }
       if (options.path.contains('/planes/')) {
@@ -194,6 +200,9 @@ void main() {
         return paginaVaciaResponse();
       }
       if (options.path.endsWith('/metas/me')) {
+        return jsonResponse(<Object?>[]);
+      }
+      if (options.path.endsWith('/colaboraciones/actividad/me')) {
         return jsonResponse(<Object?>[]);
       }
       if (options.path.contains('/planes/')) {
@@ -263,6 +272,9 @@ void main() {
       if (options.path.endsWith('/metas/me')) {
         return jsonResponse(<Object?>[]);
       }
+      if (options.path.endsWith('/colaboraciones/actividad/me')) {
+        return jsonResponse(<Object?>[]);
+      }
       if (options.path.contains('/planes/')) {
         return planResumenResponse();
       }
@@ -314,6 +326,9 @@ void main() {
       if (options.path.endsWith('/metas/me')) {
         return jsonResponse(<Object?>[]);
       }
+      if (options.path.endsWith('/colaboraciones/actividad/me')) {
+        return jsonResponse(<Object?>[]);
+      }
       if (options.path.contains('/planes/')) {
         return planResumenResponse();
       }
@@ -353,6 +368,9 @@ void main() {
         return paginaVaciaResponse();
       }
       if (options.path.endsWith('/metas/me')) {
+        return jsonResponse(<Object?>[]);
+      }
+      if (options.path.endsWith('/colaboraciones/actividad/me')) {
         return jsonResponse(<Object?>[]);
       }
       if (options.path.contains('/planes/')) {

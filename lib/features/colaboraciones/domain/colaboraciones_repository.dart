@@ -6,6 +6,9 @@ import 'colaboracion.dart';
 abstract interface class ColaboracionesRepository {
   Future<SnapshotColaboraciones> cargar();
 
+  /// Actividad del usuario, sin el resto del snapshot (campana de Inicio).
+  Future<List<ActividadColaborativa>> listarActividad();
+
   Future<List<InvitacionColaborativa>> crearMeta(MetaCompartidaDatos datos);
   Future<InvitacionColaborativa> crearDeuda(DeudaDirectaDatos datos);
   Future<List<InvitacionColaborativa>> crearDeudaGrupal(DeudaGrupalDatos datos);
