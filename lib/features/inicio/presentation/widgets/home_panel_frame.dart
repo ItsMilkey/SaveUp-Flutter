@@ -33,7 +33,40 @@ class HomePanelFrame extends StatelessWidget {
               ]
             : null,
       ),
-      child: child,
+      child: top
+          ? CustomPaint(
+              foregroundPainter: _TopOutline(colors.border),
+              child: child,
+            )
+          : child,
     );
   }
+}
+
+class _TopOutline extends CustomPainter {
+  const _TopOutline(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const double inset = AppBorders.regular / 2;
+    const double radius = AppRadii.xl;
+    const Radius arc = Radius.circular(radius - inset);
+    final Path outline = Path()
+      ..moveTo(inset, radius)
+      ..arcToPoint(const Offset(radius, inset), radius: arc)
+      ..lineTo(size.width - radius, inset)
+      ..arcToPoint(Offset(size.width - inset, radius), radius: arc);
+    canvas.drawPath(
+      outline,
+      Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = AppBorders.regular,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_TopOutline oldDelegate) => oldDelegate.color != color;
 }

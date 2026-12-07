@@ -27,7 +27,8 @@ sobre la actividad de colaboraciones.
 - **Inicio** (`/home`, nuevo `features/inicio`): app bar de marca con campana y `≡`; saludo;
   saldo total centrado sobre el fondo naranja con chips de entradas y gastos del mes. El saludo
   y el monto se reducen durante los primeros 48 dp de scroll. La tarjeta crema de ancho completo
-  tiene esquinas superiores redondeadas y se prolonga hasta la navegación. Las flechas
+  tiene un borde superior visible en las esquinas redondeadas y se prolonga hasta la navegación.
+  Las flechas
   verde y roja identifican los montos de entradas y gastos. La tarjeta agrupa el resumen
   compacto en dos columnas, más angosto que la tarjeta «Movimientos» con sus filas y «Ver todos». La marca va centrada
   en el encabezado sin línea divisoria. «Nuevo» se fija sobre la navegación, fuera del área
