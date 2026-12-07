@@ -137,9 +137,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 top: true,
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.sm,
                     AppSpacing.lg,
-                    AppSpacing.sm,
+                    AppSpacing.lg,
+                    AppSpacing.lg,
                     AppSpacing.md,
                   ),
                   child: Column(

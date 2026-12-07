@@ -66,7 +66,7 @@ class AppShell extends StatelessWidget {
       backgroundColor: isHome ? colors.dashboardHeader : null,
       body: child,
       bottomNavigationBar: isHome
-          ? HomePanelFrame(bottom: true, child: navigation)
+          ? HomePanelFrame(child: navigation)
           : navigation,
     );
   }
