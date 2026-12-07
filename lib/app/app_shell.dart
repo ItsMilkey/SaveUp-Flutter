@@ -54,7 +54,9 @@ class AppShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final SaveUpColors colors = Theme.of(context).extension<SaveUpColors>()!;
     return NeoScaffold(
+      backgroundColor: location == AppRoutes.home ? colors.surfaceAlt : null,
       body: child,
       bottomNavigationBar: NeoBottomNav(
         destinations: _destinations,

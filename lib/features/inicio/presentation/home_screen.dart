@@ -71,6 +71,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final SaveUpColors colors = Theme.of(context).extension<SaveUpColors>()!;
 
     return NeoScaffold(
+      backgroundColor: colors.surfaceAlt,
       body: RefreshIndicator(
         onRefresh: _refrescar,
         child: CustomScrollView(
@@ -92,13 +93,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               ],
             ),
             SliverToBoxAdapter(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: colors.dashboardHeader,
-                  borderRadius: const BorderRadius.vertical(
-                    bottom: Radius.circular(AppRadii.lg),
-                  ),
-                ),
+              child: ColoredBox(
+                color: colors.dashboardHeader,
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(
                     AppSpacing.lg,
@@ -117,27 +113,41 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 ),
               ),
             ),
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.sm,
-                AppSpacing.md,
-                AppSpacing.sm,
-                AppSpacing.lg,
-              ),
-              sliver: SliverToBoxAdapter(
-                child: NeoSurface(
-                  color: colors.surfaceAlt,
-                  radius: const BorderRadius.all(Radius.circular(AppRadii.xl)),
-                  padding: const EdgeInsets.all(AppSpacing.sm),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: <Widget>[
-                      const TarjetasResumen(),
-                      const SizedBox(height: AppSpacing.md),
-                      MovimientosRecientes(estado: estado),
-                    ],
+            SliverToBoxAdapter(
+              child: Stack(
+                children: <Widget>[
+                  Positioned(
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    height: AppRadii.xl,
+                    child: ColoredBox(color: colors.dashboardHeader),
                   ),
-                ),
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: colors.surfaceAlt,
+                      borderRadius: const BorderRadius.vertical(
+                        top: Radius.circular(AppRadii.xl),
+                      ),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        AppSpacing.lg,
+                        AppSpacing.lg,
+                        AppSpacing.lg,
+                        AppSpacing.md,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: <Widget>[
+                          const TarjetasResumen(),
+                          const SizedBox(height: AppSpacing.md),
+                          MovimientosRecientes(estado: estado),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
