@@ -61,12 +61,18 @@ class TarjetasResumen extends StatelessWidget {
   Widget build(BuildContext context) {
     return const NeoSurface(
       padding: EdgeInsets.zero,
+      density: AppDensity.list,
       child: IntrinsicHeight(
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
             Expanded(child: _TarjetaMeta()),
-            VerticalDivider(width: AppBorders.thin, thickness: AppBorders.thin),
+            VerticalDivider(
+              width: AppBorders.thin,
+              thickness: AppBorders.thin,
+              indent: AppSpacing.sm,
+              endIndent: AppSpacing.sm,
+            ),
             Expanded(child: _TarjetaIngresos()),
           ],
         ),
@@ -108,7 +114,7 @@ class _TarjetaMeta extends ConsumerWidget {
             accent: colors.tertiary,
             onTap: () => context.go(AppRoutes.metas),
             value: Text(
-              'Aún no tienes metas. Crea la primera.',
+              'Sin meta todavía',
               style: Theme.of(context).textTheme.bodySmall,
             ),
           );
@@ -136,7 +142,7 @@ class _TarjetaMeta extends ConsumerWidget {
                 tone: NeoMoneyTone.savings,
               ),
               if (objetivo != null && objetivo > Decimal.zero) ...<Widget>[
-                const SizedBox(height: AppSpacing.md),
+                const SizedBox(height: AppSpacing.xs),
                 NeoProgress(
                   value: _progreso(meta.montoActual, objetivo),
                   color: colors.tertiary,
@@ -276,24 +282,35 @@ class _SummaryColumn extends StatelessWidget {
   Widget build(BuildContext context) {
     final SaveUpColors colors = Theme.of(context).extension<SaveUpColors>()!;
     final Widget content = Padding(
-      padding: const EdgeInsets.all(AppSpacing.md),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.md,
+        vertical: AppSpacing.sm,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          DecoratedBox(
-            decoration: BoxDecoration(
-              color: accent,
-              borderRadius: AppRadii.smAll,
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.xs),
-              child: Icon(icon, color: colors.onAccentSurface),
-            ),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            label.toUpperCase(),
-            style: AppTypography.label(size: 11, color: colors.muted),
+          Row(
+            children: <Widget>[
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  color: accent,
+                  borderRadius: AppRadii.smAll,
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(AppSpacing.xs),
+                  child: Icon(icon, size: 18, color: colors.onAccentSurface),
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: Text(
+                  label,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: AppSpacing.xs),
           value,

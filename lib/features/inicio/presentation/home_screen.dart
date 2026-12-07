@@ -68,7 +68,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final MovimientosState estado = ref.watch(movimientosProvider);
-    final SaveUpColors colors = Theme.of(context).extension<SaveUpColors>()!;
+    final ThemeData theme = Theme.of(context);
+    final SaveUpColors colors = theme.extension<SaveUpColors>()!;
 
     return NeoScaffold(
       backgroundColor: colors.surfaceAlt,
@@ -115,6 +116,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ),
             SliverToBoxAdapter(
               child: Stack(
+                clipBehavior: Clip.none,
                 children: <Widget>[
                   Positioned(
                     top: 0,
@@ -129,6 +131,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       borderRadius: const BorderRadius.vertical(
                         top: Radius.circular(AppRadii.xl),
                       ),
+                      boxShadow: <BoxShadow>[
+                        BoxShadow(
+                          color: theme.shadowColor.withValues(alpha: 0.32),
+                          offset: const Offset(0, -AppSpacing.xs),
+                          blurRadius: AppSpacing.md,
+                        ),
+                      ],
                     ),
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(

@@ -82,13 +82,17 @@ class TarjetaSaldoTotal extends ConsumerWidget {
               spacing: AppSpacing.sm,
               runSpacing: AppSpacing.xs,
               children: <Widget>[
-                NeoBadge(
-                  label: 'Entradas · ${Money.formatClp(resumen.ingresoReal)}',
-                  color: colors.success,
+                _CashFlowBadge(
+                  description: 'Entradas',
+                  amount: resumen.ingresoReal,
+                  icon: Icons.north_east,
+                  iconColor: colors.positiveText,
                 ),
-                NeoBadge(
-                  label: 'Gastos · ${Money.formatClp(resumen.gastoRealTotal)}',
-                  color: colors.danger,
+                _CashFlowBadge(
+                  description: 'Gastos',
+                  amount: resumen.gastoRealTotal,
+                  icon: Icons.south_east,
+                  iconColor: colors.negativeText,
                 ),
               ],
             ),
@@ -117,6 +121,42 @@ class TarjetaSaldoTotal extends ConsumerWidget {
         const SizedBox(height: AppSpacing.xs),
         content,
       ],
+    );
+  }
+}
+
+class _CashFlowBadge extends StatelessWidget {
+  const _CashFlowBadge({
+    required this.description,
+    required this.amount,
+    required this.icon,
+    required this.iconColor,
+  });
+
+  final String description;
+  final Decimal amount;
+  final IconData icon;
+  final Color iconColor;
+
+  @override
+  Widget build(BuildContext context) {
+    final SaveUpColors colors = Theme.of(context).extension<SaveUpColors>()!;
+    final String value = Money.formatClp(amount);
+    return Tooltip(
+      message: description,
+      excludeFromSemantics: true,
+      child: Semantics(
+        label: '$description · $value',
+        excludeSemantics: true,
+        child: NeoBadge(
+          label: value,
+          icon: icon,
+          iconColor: iconColor,
+          color: colors.surface,
+          textColor: colors.ink,
+          compact: true,
+        ),
+      ),
     );
   }
 }

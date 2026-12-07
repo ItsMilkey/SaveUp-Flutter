@@ -212,11 +212,18 @@ void main() {
 
     await abrirInicio(tester);
 
+    final semantics = tester.ensureSemantics();
+    try {
+      await tester.pump();
+      expect(find.bySemanticsLabel(r'Entradas · $700.000'), findsOneWidget);
+    } finally {
+      semantics.dispose();
+    }
+
     // Saludo y saldo total.
     expect(find.text('¡Hola, Ana!'), findsOneWidget);
     expect(find.text('Saldo total'), findsOneWidget);
     expect(find.text(r'$1.234.567'), findsOneWidget);
-    expect(find.text(r'Entradas · $700.000'), findsOneWidget);
 
     // Meta destacada: gana la fecha límite futura más próxima.
     expect(find.text('Viaje a Japón'), findsOneWidget);
@@ -225,8 +232,14 @@ void main() {
     expect(find.text(r'17 % · de $1.500.000'), findsOneWidget);
 
     // Ingresos del mes desde `resumen.ingresoReal`.
-    expect(find.text('INGRESOS DEL MES'), findsOneWidget);
-    expect(find.text(r'$700.000'), findsOneWidget);
+    expect(find.text('Ingresos del mes'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(TarjetasResumen),
+        matching: find.text(r'$700.000'),
+      ),
+      findsOneWidget,
+    );
 
     // Recientes: como máximo cinco, con su acción.
     expect(find.byType(MovimientoFila), findsNWidgets(5));
@@ -245,10 +258,16 @@ void main() {
 
     await abrirInicio(tester);
 
-    expect(find.text('META DE AHORRO'), findsOneWidget);
-    expect(find.text('Aún no tienes metas. Crea la primera.'), findsOneWidget);
+    expect(find.text('Meta de ahorro'), findsOneWidget);
+    expect(find.text('Sin meta todavía'), findsOneWidget);
     // Una tarjeta vacía no impide que la otra muestre su dato.
-    expect(find.text(r'$700.000'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(TarjetasResumen),
+        matching: find.text(r'$700.000'),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('el error de metas no rompe la tarjeta de ingresos', (
@@ -268,7 +287,13 @@ void main() {
     await abrirInicio(tester);
 
     expect(find.text('Reintentar'), findsOneWidget);
-    expect(find.text(r'$700.000'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(TarjetasResumen),
+        matching: find.text(r'$700.000'),
+      ),
+      findsOneWidget,
+    );
 
     // Reintentar vuelve a consultar; el error persiste y la otra tarjeta sigue.
     final int antes = consultasMetas;
@@ -276,7 +301,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(consultasMetas, greaterThan(antes));
     expect(find.text('Reintentar'), findsOneWidget);
-    expect(find.text(r'$700.000'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(TarjetasResumen),
+        matching: find.text(r'$700.000'),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('el error del plan no rompe la tarjeta de metas', (

@@ -26,10 +26,11 @@ sobre la actividad de colaboraciones.
 
 - **Inicio** (`/home`, nuevo `features/inicio`): app bar de marca con campana y `≡`; saludo;
   saldo total destacado sobre el fondo naranja con chips de entradas y gastos del mes. La
-  tarjeta crema de ancho completo nace debajo del saldo y se prolonga hasta la navegación.
-  Agrupa el resumen en dos columnas y «Movimientos» con sus filas y «Ver todos». La marca va
-  centrada en el encabezado sin línea divisoria. «Nuevo» se fija sobre la navegación, fuera del
-  área desplazable.
+  tarjeta crema con sombra nace debajo del saldo y se prolonga hasta la navegación. Las flechas
+  verde y roja identifican los montos de entradas y gastos. La tarjeta agrupa el resumen
+  compacto en dos columnas y «Movimientos» con sus filas y «Ver todos». La marca va centrada
+  en el encabezado sin línea divisoria. «Nuevo» se fija sobre la navegación, fuera del área
+  desplazable.
 - **Movimientos** (`/movimientos`, dentro del shell): app bar con volver; tarjeta de balance del
   mes con barra gruesa y «x % gastado» debajo; control «Filtrar por» con dos selectores,
   categoría y fecha (tipo dentro de la hoja de categoría, fechas desde/hasta en la de fecha);
