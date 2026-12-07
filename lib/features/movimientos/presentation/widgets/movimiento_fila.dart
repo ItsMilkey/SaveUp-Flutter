@@ -11,6 +11,7 @@ import '../../../../core/errors/app_failure.dart';
 import '../../../../core/errors/failure_messages.dart';
 import '../../../../core/money/money.dart';
 import '../../../../core/time/time_zones.dart';
+import '../../../presupuesto/presentation/controllers/resumen_mes_controller.dart';
 import '../../domain/movimiento.dart';
 import '../../domain/movimiento_tipo.dart';
 import '../movimiento_labels.dart';
@@ -77,6 +78,7 @@ class MovimientoFila extends ConsumerWidget {
       ref
           .read(movimientosProvider.notifier)
           .aplicarMovimientoActualizado(resultado);
+      ref.invalidate(resumenMesProvider);
     }
   }
 
@@ -106,6 +108,7 @@ class MovimientoFila extends ConsumerWidget {
       );
       return false;
     }
+    ref.invalidate(resumenMesProvider);
     return true;
   }
 }

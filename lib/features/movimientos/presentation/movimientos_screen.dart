@@ -1,24 +1,27 @@
-import 'package:decimal/decimal.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/config.dart';
 import '../../../app/routes.dart';
-import '../../../app/widgets/menu_lateral_button.dart';
-import '../../../app/widgets/saludo_inicio.dart';
 import '../../../core/design_system/design_system.dart';
 import '../../../core/errors/failure_messages.dart';
 import '../../../core/time/calendar_date.dart';
+import '../../presupuesto/presentation/controllers/resumen_mes_controller.dart';
+import '../domain/categoria.dart';
 import '../domain/movimiento.dart';
 import '../domain/movimiento_filtro.dart';
 import '../domain/movimiento_tipo.dart';
+import 'categoria_sugerencia_controller.dart';
+import 'categoria_visual.dart';
 import 'movimiento_labels.dart';
 import 'movimientos_controller.dart';
+import 'widgets/filtros_movimientos.dart';
 import 'widgets/movimiento_fila.dart';
+import 'widgets/tarjeta_balance_mes.dart';
 
-/// Listado completo de movimientos (`/movimientos`): saldo, filtros y lista
-/// paginada. El Inicio real es `HomeScreen`.
+/// Listado completo de movimientos (`/movimientos`): balance del mes, filtros
+/// y lista paginada. El Inicio real es `HomeScreen`.
 class MovimientosScreen extends ConsumerStatefulWidget {
   const MovimientosScreen({super.key});
 
@@ -59,13 +62,33 @@ class _MovimientosScreenState extends ConsumerState<MovimientosScreen> {
     }
   }
 
+  Future<void> _refrescar() async {
+    ref.invalidate(resumenMesProvider);
+    try {
+      await Future.wait<void>(<Future<void>>[
+        ref.read(movimientosProvider.notifier).refrescar(),
+        ref.read(resumenMesProvider.future),
+      ]);
+    } catch (_) {
+      // El balance muestra su propio error; el gesto no se rompe.
+    }
+  }
+
+  Future<void> _nuevoMovimiento() async {
+    final bool? guardado = await context.push<bool>(AppRoutes.nuevoMovimiento);
+    if (guardado ?? false) {
+      ref.invalidate(resumenMesProvider);
+      await ref.read(movimientosProvider.notifier).refrescar();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final MovimientosState estado = ref.watch(movimientosProvider);
 
     return NeoScaffold(
       body: RefreshIndicator(
-        onRefresh: () => ref.read(movimientosProvider.notifier).refrescar(),
+        onRefresh: _refrescar,
         child: CustomScrollView(
           controller: _scroll,
           physics: const AlwaysScrollableScrollPhysics(),
@@ -77,7 +100,6 @@ class _MovimientosScreenState extends ConsumerState<MovimientosScreen> {
               floating: true,
               snap: true,
               toolbarHeight: 64,
-              actions: <Widget>[MenuLateralButton()],
             ),
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(
@@ -88,9 +110,7 @@ class _MovimientosScreenState extends ConsumerState<MovimientosScreen> {
               ),
               sliver: SliverList(
                 delegate: SliverChildListDelegate(<Widget>[
-                  const SaludoInicio(),
-                  const SizedBox(height: AppSpacing.md),
-                  _TarjetaSaldo(estado: estado),
+                  const TarjetaBalanceMes(),
                   const SizedBox(height: AppSpacing.lg),
                   _Filtros(estado: estado),
                   const SizedBox(height: AppSpacing.sm),
@@ -102,16 +122,9 @@ class _MovimientosScreenState extends ConsumerState<MovimientosScreen> {
         ),
       ),
       floatingActionButton: NeoButton(
-        label: 'Nuevo movimiento',
+        label: 'Nuevo',
         icon: Icons.add,
-        onPressed: () async {
-          final bool? guardado = await context.push<bool>(
-            AppRoutes.nuevoMovimiento,
-          );
-          if (guardado ?? false) {
-            await ref.read(movimientosProvider.notifier).refrescar();
-          }
-        },
+        onPressed: _nuevoMovimiento,
       ),
     );
   }
@@ -163,130 +176,6 @@ class _MovimientosScreenState extends ConsumerState<MovimientosScreen> {
   }
 }
 
-/// Hero de saldo disponible: la pieza de mayor jerarquía del home.
-class _TarjetaSaldo extends ConsumerWidget {
-  const _TarjetaSaldo({required this.estado});
-
-  final MovimientosState estado;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final ThemeData theme = Theme.of(context);
-    final SaveUpColors colors = theme.extension<SaveUpColors>()!;
-    final Decimal? saldo = estado.saldo;
-    final bool negativo = saldo != null && saldo < Decimal.zero;
-
-    final Widget content;
-    if (estado.saldoError != null) {
-      content = Row(
-        children: <Widget>[
-          Expanded(
-            child: Text(
-              failureMessage(estado.saldoError!),
-              style: AppTypography.text(
-                size: 14,
-                weight: FontWeight.w600,
-                color: colors.ink,
-              ),
-            ),
-          ),
-          const SizedBox(width: AppSpacing.sm),
-          NeoButton(
-            label: 'Reintentar',
-            variant: NeoButtonVariant.ghost,
-            onPressed: () => ref.read(movimientosProvider.notifier).refrescar(),
-          ),
-        ],
-      );
-    } else if (estado.cargandoSaldo || saldo == null) {
-      content = Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          LinearProgressIndicator(
-            color: colors.ink,
-            backgroundColor: colors.surface,
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            'Consultando tu saldo…',
-            style: AppTypography.text(
-              size: 13,
-              weight: FontWeight.w500,
-              color: colors.ink,
-            ),
-          ),
-        ],
-      );
-    } else {
-      content = Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          NeoMoneyText(
-            amount: saldo,
-            size: NeoMoneySize.display,
-            tone: NeoMoneyTone.onAccent,
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          Text(
-            'Según los movimientos registrados.',
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: colors.ink.withValues(alpha: 0.8),
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-        ],
-      );
-    }
-
-    return NeoSurface(
-      density: AppDensity.hero,
-      color: colors.primary,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Row(
-            children: <Widget>[
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: colors.surface,
-                  borderRadius: AppRadii.smAll,
-                  border: Border.all(
-                    color: colors.border,
-                    width: AppBorders.regular,
-                  ),
-                ),
-                child: Icon(
-                  Icons.account_balance_wallet,
-                  size: 22,
-                  color: colors.ink,
-                ),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              Expanded(
-                child: Text(
-                  'Saldo disponible',
-                  style: AppTypography.text(
-                    size: 17,
-                    weight: FontWeight.w700,
-                    letterSpacing: 0.2,
-                    color: colors.ink,
-                  ),
-                ),
-              ),
-              if (negativo && estado.saldoError == null)
-                NeoBadge(label: 'Saldo negativo', color: colors.danger),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.md),
-          content,
-        ],
-      ),
-    );
-  }
-}
-
 class _Filtros extends ConsumerWidget {
   const _Filtros({required this.estado});
 
@@ -300,93 +189,171 @@ class _Filtros extends ConsumerWidget {
       movimientosProvider.notifier,
     );
     final MovimientoFiltro filtro = estado.filtro;
-
-    return NeoSurface(
-      density: AppDensity.list,
-      color: colors.secondary,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Row(
-            children: <Widget>[
-              Icon(Icons.tune, size: 18, color: colors.ink),
-              const SizedBox(width: AppSpacing.sm),
-              Text(
-                'Filtros',
-                style: theme.textTheme.titleSmall?.copyWith(color: colors.ink),
-              ),
-              const Spacer(),
-              Text(
-                estado.inicializado
-                    ? '${estado.totalItems} movimiento(s)'
-                    : 'Cargando movimientos…',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: colors.ink.withValues(alpha: 0.7),
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          Wrap(
-            spacing: AppSpacing.sm,
-            runSpacing: AppSpacing.sm,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: <Widget>[
-              OutlinedButton.icon(
-                icon: const Icon(Icons.event, size: 18),
-                label: Text(
-                  filtro.desde == null ? 'Desde' : 'Desde ${filtro.desde}',
-                ),
-                onPressed: () =>
-                    _elegirFecha(context, controller, esDesde: true),
-              ),
-              OutlinedButton.icon(
-                icon: const Icon(Icons.event_available, size: 18),
-                label: Text(
-                  filtro.hasta == null ? 'Hasta' : 'Hasta ${filtro.hasta}',
-                ),
-                onPressed: () =>
-                    _elegirFecha(context, controller, esDesde: false),
-              ),
-              DropdownButton<MovimientoTipo>(
-                value: filtro.tipo,
-                hint: Text(
-                  'Todos los tipos',
-                  style: AppTypography.text(
-                    size: 14,
-                    weight: FontWeight.w600,
-                    color: colors.ink,
-                  ),
-                ),
-                underline: const SizedBox.shrink(),
-                dropdownColor: colors.surface,
-                borderRadius: AppRadii.mdAll,
-                iconEnabledColor: colors.ink,
-                style: AppTypography.text(
-                  size: 14,
-                  weight: FontWeight.w600,
-                  color: colors.ink,
-                ),
-                items: <DropdownMenuItem<MovimientoTipo>>[
-                  for (final MovimientoTipo tipo in MovimientoTipo.todos)
-                    DropdownMenuItem<MovimientoTipo>(
-                      value: tipo,
-                      child: Text(tipoMovimientoLabel(tipo)),
-                    ),
-                ],
-                onChanged: controller.setTipo,
-              ),
-              if (estado.filtrosActivos)
-                TextButton(
-                  onPressed: controller.limpiarFiltros,
-                  child: const Text('Limpiar'),
-                ),
-            ],
-          ),
-        ],
-      ),
+    final AsyncValue<List<Categoria>> categorias = ref.watch(
+      categoriasProvider,
     );
+    final String? categoriaNombre = _nombreCategoria(
+      categorias.value ?? const <Categoria>[],
+      filtro.categoriaId,
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        NeoSectionHeader(
+          title: 'Filtrar por',
+          action: Text(
+            estado.inicializado
+                ? '${estado.totalItems} movimiento(s)'
+                : 'Cargando movimientos…',
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: colors.muted,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+        Wrap(
+          spacing: AppSpacing.sm,
+          runSpacing: AppSpacing.sm,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: <Widget>[
+            NeoFilterChip(
+              icon: Icons.category_outlined,
+              label: categoriaNombre ?? 'Categoría',
+              selected: filtro.categoriaId != null,
+              onTap: () =>
+                  _elegirCategoria(context, ref, controller, categorias),
+              onRemove: filtro.categoriaId == null
+                  ? null
+                  : () => controller.setCategoria(null),
+              removeTooltip: 'Quitar categoría',
+            ),
+            NeoFilterChip(
+              icon: Icons.event,
+              label: filtro.desde == null ? 'Desde' : 'Desde ${filtro.desde}',
+              selected: filtro.desde != null,
+              onTap: () => _elegirFecha(context, controller, esDesde: true),
+              onRemove: filtro.desde == null
+                  ? null
+                  : () => controller.setDesde(null),
+              removeTooltip: 'Quitar fecha desde',
+            ),
+            NeoFilterChip(
+              icon: Icons.event_available,
+              label: filtro.hasta == null ? 'Hasta' : 'Hasta ${filtro.hasta}',
+              selected: filtro.hasta != null,
+              onTap: () => _elegirFecha(context, controller, esDesde: false),
+              onRemove: filtro.hasta == null
+                  ? null
+                  : () => controller.setHasta(null),
+              removeTooltip: 'Quitar fecha hasta',
+            ),
+            NeoFilterChip(
+              icon: Icons.swap_vert,
+              label: filtro.tipo == null
+                  ? 'Todos los tipos'
+                  : tipoMovimientoLabel(filtro.tipo!),
+              selected: filtro.tipo != null,
+              onTap: () => _elegirTipo(context, controller),
+              onRemove: filtro.tipo == null
+                  ? null
+                  : () => controller.setTipo(null),
+              removeTooltip: 'Quitar tipo',
+            ),
+            if (estado.filtrosActivos)
+              TextButton(
+                onPressed: controller.limpiarFiltros,
+                child: const Text('Limpiar'),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  /// Nombre de la categoría filtrada; `null` si no hay filtro o no cargó.
+  static String? _nombreCategoria(List<Categoria> categorias, int? id) {
+    if (id == null) {
+      return null;
+    }
+    for (final Categoria categoria in categorias) {
+      if (categoria.id == id) {
+        return categoria.nombre;
+      }
+    }
+    return null;
+  }
+
+  Future<void> _elegirCategoria(
+    BuildContext context,
+    WidgetRef ref,
+    MovimientosController controller,
+    AsyncValue<List<Categoria>> categorias,
+  ) async {
+    final List<Categoria>? lista = categorias.value;
+    if (lista == null) {
+      // Sin catálogo no hay nada que elegir: si falló, se reintenta la carga.
+      if (categorias.hasError) {
+        ref.invalidate(categoriasProvider);
+      }
+      return;
+    }
+    final SeleccionFiltro<int?>? seleccion = await showFiltroOpciones<int?>(
+      context,
+      titulo: 'Filtrar por categoría',
+      seleccionada: estado.filtro.categoriaId,
+      opciones: <OpcionFiltro<int?>>[
+        OpcionFiltro<int?>(
+          label: 'Todas las categorías',
+          leading: Icon(
+            Icons.category_outlined,
+            size: 24,
+            color: Theme.of(context).extension<SaveUpColors>()!.ink,
+          ),
+          valor: null,
+        ),
+        for (final Categoria categoria in lista)
+          OpcionFiltro<int?>(
+            label: categoria.nombre,
+            leading: IconoCategoria(categoria: categoria, size: 26),
+            valor: categoria.id,
+          ),
+      ],
+    );
+    if (seleccion != null) {
+      controller.setCategoria(seleccion.valor);
+    }
+  }
+
+  Future<void> _elegirTipo(
+    BuildContext context,
+    MovimientosController controller,
+  ) async {
+    final SeleccionFiltro<MovimientoTipo?>? seleccion =
+        await showFiltroOpciones<MovimientoTipo?>(
+          context,
+          titulo: 'Filtrar por tipo',
+          seleccionada: estado.filtro.tipo,
+          opciones: <OpcionFiltro<MovimientoTipo?>>[
+            OpcionFiltro<MovimientoTipo?>(
+              label: 'Todos los tipos',
+              leading: Icon(
+                Icons.all_inclusive,
+                size: 24,
+                color: Theme.of(context).extension<SaveUpColors>()!.ink,
+              ),
+              valor: null,
+            ),
+            for (final MovimientoTipo tipo in MovimientoTipo.todos)
+              OpcionFiltro<MovimientoTipo?>(
+                label: tipoMovimientoLabel(tipo),
+                valor: tipo,
+              ),
+          ],
+        );
+    if (seleccion != null) {
+      controller.setTipo(seleccion.valor);
+    }
   }
 
   Future<void> _elegirFecha(

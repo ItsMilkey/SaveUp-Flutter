@@ -80,28 +80,28 @@ void main() {
         const NeoInput(
           label: 'Monto',
           hint: '0',
-          helper: 'MÃ¡ximo 2 decimales.',
-          error: 'Monto invÃ¡lido.',
+          helper: 'Máximo 2 decimales.',
+          error: 'Monto inválido.',
         ),
       ),
     );
 
     expect(find.text('Monto'), findsOneWidget);
     expect(find.text('0'), findsOneWidget);
-    expect(find.text('Monto invÃ¡lido.'), findsOneWidget);
+    expect(find.text('Monto inválido.'), findsOneWidget);
   });
 
-  testWidgets('NeoInput admite icono sufijo y error multilÃ­nea', (
+  testWidgets('NeoInput admite icono sufijo y error multilínea', (
     WidgetTester tester,
   ) async {
     bool suffixTapped = false;
     await tester.pumpWidget(
       _wrap(
         NeoInput(
-          label: 'ContraseÃ±a',
+          label: 'Contraseña',
           obscureText: true,
           errorMaxLines: 3,
-          error: 'La contraseÃ±a no cumple la polÃ­tica.',
+          error: 'La contraseña no cumple la política.',
           suffixIcon: IconButton(
             icon: const Icon(Icons.visibility),
             onPressed: () => suffixTapped = true,
@@ -110,7 +110,7 @@ void main() {
       ),
     );
 
-    expect(find.text('La contraseÃ±a no cumple la polÃ­tica.'), findsOneWidget);
+    expect(find.text('La contraseña no cumple la política.'), findsOneWidget);
     await tester.tap(find.byIcon(Icons.visibility));
     expect(suffixTapped, isTrue);
   });
@@ -119,10 +119,10 @@ void main() {
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(
-      _wrap(const NeoErrorBand(message: 'Datos invÃ¡lidos.')),
+      _wrap(const NeoErrorBand(message: 'Datos inválidos.')),
     );
 
-    expect(find.text('Datos invÃ¡lidos.'), findsOneWidget);
+    expect(find.text('Datos inválidos.'), findsOneWidget);
     expect(find.byIcon(Icons.error_outline), findsOneWidget);
   });
 
@@ -318,6 +318,36 @@ void main() {
     expect(taps, 1);
   });
 
+  testWidgets('NeoFilterChip no desborda con etiqueta larga a escala 2', (
+    WidgetTester tester,
+  ) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: SaveUpTheme.light(),
+        home: Scaffold(
+          body: Padding(
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            child: Wrap(
+              children: <Widget>[
+                NeoFilterChip(
+                  label: 'Alimentación y categorías largas',
+                  icon: Icons.category_outlined,
+                  onTap: () {},
+                  onRemove: () {},
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('Alimentación y categorías largas'), findsOneWidget);
+  });
+
   testWidgets('NeoNotificationButton muestra el conteo y ejecuta', (
     WidgetTester tester,
   ) async {
@@ -427,7 +457,7 @@ void main() {
     expect(find.text('Saldo disponible'), findsOneWidget);
   });
 
-  testWidgets('los Ã¡tomos se renderizan en modo oscuro', (
+  testWidgets('los átomos se renderizan en modo oscuro', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(
@@ -454,7 +484,7 @@ void main() {
     expect(SaveUpColors.light.onAccentSurface, AppColors.ink);
     expect(SaveUpColors.dark.onAccentSurface, AppColors.ink);
     expect(SaveUpColors.bold.onAccentSurface, AppColors.ink);
-    // `ink` sÃ­ cambia con el brillo: por eso no sirve sobre acentos fijos.
+    // `ink` sí cambia con el brillo: por eso no sirve sobre acentos fijos.
     expect(SaveUpColors.dark.ink, AppColors.darkText);
   });
 

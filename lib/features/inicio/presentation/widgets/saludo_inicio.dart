@@ -1,13 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/design_system/design_system.dart';
-import '../../features/auth/domain/auth_session.dart';
-import '../../features/auth/presentation/auth_controllers.dart';
+import '../../../../core/design_system/design_system.dart';
+import '../../../auth/domain/auth_session.dart';
+import '../../../auth/presentation/auth_controllers.dart';
 
-/// Saludo personalizado sobre la tarjeta de saldo.
-///
-/// Lo comparten Inicio y Movimientos; el nombre sale de la sesión activa.
+/// Saludo personalizado sobre la tarjeta de saldo de Inicio.
 class SaludoInicio extends ConsumerWidget {
   const SaludoInicio({super.key});
 

@@ -286,7 +286,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // El listado completo tiene su propio FAB y muestra los siete.
-    expect(find.text('Nuevo movimiento'), findsOneWidget);
+    expect(find.text('Nuevo'), findsOneWidget);
     expect(find.text('7 movimiento(s)'), findsOneWidget);
     expect(find.byType(MovimientoFila), findsNWidgets(7));
   });

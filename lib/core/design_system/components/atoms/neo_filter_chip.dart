@@ -52,14 +52,16 @@ class NeoFilterChip extends StatelessWidget {
               Icon(icon, size: 16, color: foreground),
               const SizedBox(width: AppSpacing.xs),
             ],
-            Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppTypography.text(
-                size: 13,
-                weight: FontWeight.w600,
-                color: foreground,
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTypography.text(
+                  size: 13,
+                  weight: FontWeight.w600,
+                  color: foreground,
+                ),
               ),
             ),
             if (onRemove != null)

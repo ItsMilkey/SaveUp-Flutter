@@ -5,13 +5,13 @@ import 'package:go_router/go_router.dart';
 import '../../../app/config.dart';
 import '../../../app/routes.dart';
 import '../../../app/widgets/menu_lateral_button.dart';
-import '../../../app/widgets/saludo_inicio.dart';
 import '../../../core/design_system/design_system.dart';
 import '../../metas/presentation/controllers/metas_controller.dart';
 import '../../movimientos/presentation/movimientos_controller.dart';
 import '../../presupuesto/domain/plan_mensual.dart';
 import '../../presupuesto/presentation/controllers/resumen_mes_controller.dart';
 import 'widgets/movimientos_recientes.dart';
+import 'widgets/saludo_inicio.dart';
 import 'widgets/tarjeta_saldo_total.dart';
 import 'widgets/tarjetas_resumen.dart';
 
