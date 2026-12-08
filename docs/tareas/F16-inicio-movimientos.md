@@ -42,7 +42,8 @@ sobre la actividad de colaboraciones.
   Contiene Colaboraciones, Analítica, Reportes, Tema, Cambiar contraseña, Términos y privacidad,
   Eliminar cuenta y Cerrar sesión (Design System solo en debug).
 - **Campana**: badge con eventos `accionRequerida || !leida`; hoja con la actividad; marcar
-  leído y navegar a Colaboraciones. Una sola petición a `GET /colaboraciones/actividad/me`.
+  leído y navegar a Colaboraciones. La hoja de Notificaciones vuelve a consultar la actividad
+  al abrirla o al refrescar Inicio, con una petición a `GET /colaboraciones/actividad/me`.
 - La referencia a color usa un encabezado naranja, paneles azules para los movimientos y
   un fondo celeste para el menú. Las superficies se adaptan a claro, oscuro y Bold.
 - Tokens y componentes del design system como única fuente; tres temas obligatorios.

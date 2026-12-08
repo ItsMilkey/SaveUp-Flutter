@@ -32,13 +32,17 @@ class ActividadBellButton extends ConsumerWidget {
     return NeoNotificationButton(
       count: pendientes,
       tooltip: 'Notificaciones',
-      onPressed: () => showModalBottomSheet<void>(
-        context: context,
-        isScrollControlled: true,
-        useSafeArea: true,
-        showDragHandle: true,
-        builder: (_) => const _ActividadSheet(),
-      ),
+      onPressed: () {
+        ref.invalidate(actividadProvider);
+        showModalBottomSheet<void>(
+          context: context,
+          isScrollControlled: true,
+          useRootNavigator: true,
+          useSafeArea: true,
+          showDragHandle: true,
+          builder: (_) => const _ActividadSheet(),
+        );
+      },
     );
   }
 }
@@ -118,7 +122,7 @@ class _ActividadSheetState extends ConsumerState<_ActividadSheet> {
             child: Row(
               children: <Widget>[
                 Expanded(
-                  child: Text('Actividad', style: theme.textTheme.titleLarge),
+                  child: Text('Notificaciones', style: theme.textTheme.titleLarge),
                 ),
                 TextButton(
                   onPressed: actividad.hasValue ? _verTodo : null,
@@ -146,7 +150,7 @@ class _ActividadSheetState extends ConsumerState<_ActividadSheet> {
                 if (eventos.isEmpty) {
                   return const SingleChildScrollView(
                     child: NeoEmptyState(
-                      title: 'Sin actividad pendiente',
+                      title: 'Sin notificaciones',
                       message:
                           'Cuando alguien te invite o registre un movimiento '
                           'en un recurso compartido, aparecerá aquí.',

@@ -9,6 +9,7 @@ import '../../../app/config.dart';
 import '../../../app/routes.dart';
 import '../../../app/widgets/menu_lateral_button.dart';
 import '../../../core/design_system/design_system.dart';
+import '../../colaboraciones/presentation/actividad_controller.dart';
 import '../../colaboraciones/presentation/widgets/actividad_bell_button.dart';
 import '../../metas/presentation/controllers/metas_controller.dart';
 import '../../movimientos/presentation/movimientos_controller.dart';
@@ -46,6 +47,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 
   Future<void> _refrescar() async {
+    ref.invalidate(actividadProvider);
     ref.invalidate(resumenMesProvider);
     final Future<void> metas = ref.read(metasProvider.notifier).refrescar();
     final Future<void> movimientos = ref
@@ -57,6 +59,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         metas,
         movimientos,
         resumen,
+        ref.read(actividadProvider.future),
       ]);
     } catch (_) {
       // Cada tarjeta muestra su propio error; el gesto de refresh no se rompe.

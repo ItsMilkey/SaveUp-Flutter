@@ -421,19 +421,52 @@ void main() {
     expect(find.byTooltip('Notificaciones, 2 sin leer'), findsOneWidget);
   });
 
-  testWidgets('la campana abre la actividad y «Ver todo» va a Colaboraciones', (
+  testWidgets('la campana trae invitaciones y movimientos nuevos al abrir', (
     WidgetTester tester,
   ) async {
-    adapter.handler = inicio(
-      actividad: <Map<String, Object?>>[actividadJson(id: 1)],
-    );
+    final List<Map<String, Object?>> actividad = <Map<String, Object?>>[
+      <String, Object?>{
+        ...actividadJson(id: 1, accionRequerida: true),
+        'invitacion': <String, Object?>{
+          'id': 7,
+          'tipoRecurso': 'META',
+          'recursoId': 1,
+          'nombreRecurso': 'Viaje compartido',
+          'nombreCreador': 'Bea Test',
+          'emailInvitado': 'ana@example.com',
+          'estado': 'PENDIENTE',
+          'expiraEn': '2026-12-08T12:00:00.000Z',
+        },
+      },
+    ];
+    adapter.handler = inicio(actividad: actividad);
 
     await abrirInicio(tester);
+    expect(find.byTooltip('Notificaciones, 1 sin leer'), findsOneWidget);
+
+    actividad.add(<String, Object?>{
+      ...actividadJson(id: 2, tipo: 'MOVIMIENTO_CONFIRMADO'),
+      'operacion': <String, Object?>{
+        'id': 8,
+        'tipoRecurso': 'META',
+        'recursoId': 1,
+        'tipo': 'APORTE_META',
+        'monto': 2500,
+        'descripcion': 'Aporte al viaje',
+        'registradoPor': 'Bea Test',
+        'estado': 'CONFIRMADO',
+        'creadoEn': '2026-12-01T12:05:00.000Z',
+      },
+    });
     await tester.tap(find.byTooltip('Notificaciones, 1 sin leer'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Actividad'), findsOneWidget);
-    expect(find.text('Nueva invitación'), findsOneWidget);
+    expect(find.text('Notificaciones'), findsOneWidget);
+    expect(find.text('Viaje compartido'), findsOneWidget);
+    expect(find.text('Requiere respuesta'), findsOneWidget);
+    expect(find.text('Aporte al viaje'), findsOneWidget);
+    expect(find.textContaining(r'Bea Test · $2.500'), findsOneWidget);
+    expect(find.text('Nueva'), findsOneWidget);
     expect(find.text('Ver todo'), findsOneWidget);
 
     await tester.tap(find.text('Ver todo'));
