@@ -139,7 +139,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(
                     AppSpacing.lg,
-                    AppSpacing.lg,
+                    AppSpacing.xl,
                     AppSpacing.lg,
                     AppSpacing.md,
                   ),
@@ -150,7 +150,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         padding: EdgeInsets.symmetric(horizontal: AppSpacing.md),
                         child: TarjetasResumen(),
                       ),
-                      const SizedBox(height: AppSpacing.md),
+                      const SizedBox(height: AppSpacing.lg),
                       MovimientosRecientes(estado: estado),
                     ],
                   ),
