@@ -4,6 +4,10 @@ Documento operativo de la dirección visual aprobada en F1. Manda para implement
 El contrato completo es `DESIGN_SYSTEM_PLAN.md` (§13 contiene esta evolución) y el plan de
 ejecución es `REWORK_UI_PLAN.md`.
 
+El [diseño de Inicio](INICIO_REFERENCIA_VISUAL.md) es la referencia visual vigente para
+rediseñar las demás pantallas. La guía recoge las decisiones aprobadas después de F1 y
+tiene prioridad para los patrones que describe.
+
 > **No se generó con el generador automático de diseño.** Su recomendación por defecto
 > (Glassmorphism, azul corporativo, Caveat/Quicksand) contradice la identidad aprobada; se
 > usó como menú, no como veredicto. Esto es una desviación consciente del plan, registrada.
