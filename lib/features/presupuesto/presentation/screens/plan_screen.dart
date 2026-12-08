@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/routes.dart';
+import '../../../../app/widgets/menu_lateral_button.dart';
 import '../../../../core/design_system/design_system.dart';
 import '../../../../core/errors/app_failure.dart';
 import '../../../../core/errors/failure_messages.dart';
@@ -71,6 +72,7 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
             variant: NeoIconButtonVariant.ghost,
             onPressed: estado.copiando ? null : _copiarMes,
           ),
+          const MenuLateralButton(),
           const SizedBox(width: AppSpacing.xs),
         ],
         bottom: PreferredSize(

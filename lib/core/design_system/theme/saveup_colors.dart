@@ -73,6 +73,16 @@ class SaveUpColors extends ThemeExtension<SaveUpColors> {
   /// el tema oscuro.
   Color get onAccentSurface => AppColors.ink;
 
+  /// Superficies de Inicio, Movimientos y el menú de cuenta.
+  Color get dashboardHeader =>
+      _darkCanvas ? Color.lerp(canvas, warning, 0.30)! : warning;
+  Color get movementPanel =>
+      _darkCanvas ? Color.lerp(canvas, secondary, 0.27)! : secondary;
+  Color get menuPanel => Color.lerp(surface, secondary, 0.22)!;
+
+  bool get _darkCanvas =>
+      ThemeData.estimateBrightnessForColor(canvas) == Brightness.dark;
+
   static const SaveUpColors light = SaveUpColors(
     canvas: AppColors.canvas,
     surface: AppColors.paper,

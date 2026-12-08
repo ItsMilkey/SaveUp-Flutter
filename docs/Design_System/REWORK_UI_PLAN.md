@@ -363,6 +363,10 @@ gasta contexto sin mejorar el resultado.
 
 Estados posibles: `pendiente` → `en curso` → `gate verde` → `cerrada`.
 
+> **F16 (`docs/tareas/F16-inicio-movimientos.md`)** ejecuta la ola 1 (Movimientos) y la ola 2
+> (Inicio) con el esquema aprobado el 2026-12-01, e incluye el cambio de navegación D19 (Metas
+> como destino, menú `≡` y campana). Los cinco lotes quedaron cerrados el 2026-12-06.
+
 ---
 
 ## 8. Definición de hecho (por lote)
@@ -392,6 +396,9 @@ Un lote está hecho cuando:
 | F4 · Piloto (3 pantallas) | pendiente | — | — |
 | F5 · Olas siguientes | pendiente | — | — |
 | F6 · Cierre | pendiente | — | — |
+
+> **Nota (2026-12-01):** el plan de F16 está documentado y aprobado; F4 y F5 siguen `pendiente`
+> hasta que sus lotes cierren con gates verdes. F16 no adelanta estado.
 
 **Baseline de deuda visual** (medido en F0):
 
@@ -441,6 +448,13 @@ Un lote está hecho cuando:
 | 2026-11-17 | F2 | Gates: analyze 0 issues · **538/538** (2 tests nuevos: R-4 y reduce-motion). | G0/G1 |
 | 2026-11-17 | F2 | Nota de entorno: el debug APK lanzado standalone se queda en el splash en este emulador; con `flutter run` arranca normal. La verificación se hizo por `flutter run`. | Sin impacto en código |
 | 2026-11-17 | F2 | **F2 cerrada.** Lo que R-2/R-3/R-5 todavía no tocan (componentes y features) es F3 y F4. | Siguiente: F3 (componentes) |
+| 2026-12-01 | — | Plan de **F16** abierto y documentado: Inicio y Movimientos separados, nav con Metas, menú `≡` y campana de actividad. Sin código todavía. | D18/D19 en `CONTEXT.md`; tarea en `docs/tareas/F16-inicio-movimientos.md` |
+| 2026-12-01 | F3 | Lote 1 de F16: `NeoProgress` con tono y porcentaje a la derecha; `NeoStatCard`, `NeoFilterChip`, `NeoMenuPanel` y `NeoNotificationButton` en showcase con tests por estado; goldens de átomos y moléculas regenerados y revisados. | F16; analyze 0 issues · 561/561 |
+| 2026-12-01 | F3 | Lote 2 de F16: nav `Inicio · Deudas · Plan · Presupuesto · Metas`, `≡` en las cinco raíces, `/movimientos` en el shell, Metas sin botón volver y `dragSelectable` retirado; golden de navegación regenerado y revisado. | F16; D19; analyze 0 issues · suite en verde |
+| 2026-12-03 | F4 | Lote 3 de F16: `HomeScreen` nuevo en `/home` (saludo, saldo total, meta destacada + ingresos del mes desde `GET /planes/{mes}`, cinco recientes con «Ver todos», FAB «Nuevo»); `MovimientosScreen` queda en `/movimientos` y ambos comparten `movimientosProvider` con `asegurarInicializado()`. `MovimientoFila` y `SaludoInicio` extraídos; el filtro conserva `categoriaId`. | F16; D18; analyze 0 issues · 574/574 |
+| 2026-12-03 | F4 | Lote 4 de F16: Movimientos abre con el balance del mes (`gastoRealTotal / ingresoReal`, «x % gastado» y barra oculta sin ingreso) y filtros en chips: categoría (hoja con todas las categorías), desde/hasta y tipo (hoja «Todos los tipos»). El FAB queda «Nuevo» como en Inicio y `NeoFilterChip` recorta la etiqueta a escala 2.0. Se corrigen literales mojibake del test del design system. | F16; D18; analyze 0 issues · 582/582 |
+| 2026-12-06 | F4 | Lote 5 de F16: campana de Inicio con `GET /colaboraciones/actividad/me` como lectura propia (una petición, sin el snapshot de cinco), conteo `accionRequerida \|\| !leida`, hoja con el detalle, marca leída (PATCH) e invalidación de actividad y snapshot antes de navegar a Colaboraciones. `≡` conserva la cabecera de usuario. Verificado en emulador con backend local: claro, oscuro y Bold, escala 1.0 y 2.0, sin overflow. | F16; D19; analyze 0 issues · 588/588 |
+| 2026-12-07 | F4 | Ajuste visual de F16 según el esquema aprobado. Inicio muestra saldo sobre el fondo con chips, resumen en dos columnas y recientes dentro de una tarjeta. Movimientos presenta la barra con el porcentaje debajo y los selectores de categoría y fecha. «Nuevo» queda fijo sobre la navegación, fuera del scroll. La referencia a color agrupa encabezado y saldo sobre naranja, recientes y la lista completa sobre azul, y el menú en celeste. La sombra del menú se pinta detrás del fondo. | F16, D18/D19 |
 
 ---
 

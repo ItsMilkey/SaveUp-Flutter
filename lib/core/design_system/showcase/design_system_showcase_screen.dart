@@ -285,6 +285,117 @@ class _DesignSystemShowcaseScreenState
                 ),
                 _section(
                   context,
+                  'Progreso semántico',
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: const <Widget>[
+                      NeoProgress(
+                        value: 0.62,
+                        tone: NeoProgressTone.bajo,
+                        label: 'Bajo el plan',
+                        trailingLabel: '62 % gastado',
+                      ),
+                      SizedBox(height: AppSpacing.md),
+                      NeoProgress(
+                        value: 0.91,
+                        tone: NeoProgressTone.cerca,
+                        label: 'Cerca del plan',
+                        trailingLabel: '91 % gastado',
+                      ),
+                      SizedBox(height: AppSpacing.md),
+                      NeoProgress(
+                        value: 1.12,
+                        tone: NeoProgressTone.sobre,
+                        label: 'Sobre el plan',
+                        trailingLabel: '112 % gastado',
+                      ),
+                    ],
+                  ),
+                ),
+                _section(
+                  context,
+                  'Tarjetas de resumen',
+                  Column(
+                    children: <Widget>[
+                      NeoStatCard(
+                        label: 'Meta de ahorro',
+                        icon: Icons.savings_outlined,
+                        accent: AppColors.green,
+                        value: Text(
+                          'Viaje a Japón',
+                          style: theme.textTheme.titleMedium,
+                        ),
+                        progress: const NeoProgress(
+                          value: 0.72,
+                          tone: NeoProgressTone.cerca,
+                          trailingLabel: '72 %',
+                        ),
+                        onTap: () {},
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                      NeoStatCard(
+                        label: 'Ingresos del mes',
+                        icon: Icons.trending_up,
+                        accent: AppColors.cyan,
+                        value: NeoMoneyText(
+                          amount: Decimal.fromInt(1234567),
+                          size: NeoMoneySize.headline,
+                          tone: NeoMoneyTone.income,
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                      NeoStatCard(
+                        label: 'Sin datos',
+                        icon: Icons.insights_outlined,
+                        accent: AppColors.lavender,
+                        value: Text('—', style: theme.textTheme.titleMedium),
+                      ),
+                    ],
+                  ),
+                ),
+                _section(
+                  context,
+                  'Filtros',
+                  Wrap(
+                    spacing: AppSpacing.sm,
+                    runSpacing: AppSpacing.sm,
+                    children: <Widget>[
+                      NeoFilterChip(
+                        label: 'Categoría',
+                        icon: Icons.category_outlined,
+                        onTap: () {},
+                      ),
+                      NeoFilterChip(
+                        label: 'Este mes',
+                        icon: Icons.calendar_today_outlined,
+                        selected: true,
+                        onTap: () {},
+                      ),
+                      NeoFilterChip(
+                        label: 'Comida',
+                        selected: true,
+                        onTap: () {},
+                        onRemove: () {},
+                      ),
+                      const NeoFilterChip(label: 'Sin acción'),
+                    ],
+                  ),
+                ),
+                _section(
+                  context,
+                  'Campana',
+                  Row(
+                    children: <Widget>[
+                      NeoNotificationButton(onPressed: () {}),
+                      const SizedBox(width: AppSpacing.md),
+                      NeoNotificationButton(onPressed: () {}, count: 3),
+                      const SizedBox(width: AppSpacing.md),
+                      NeoNotificationButton(onPressed: () {}, count: 128),
+                    ],
+                  ),
+                ),
+                _section(
+                  context,
                   'Segmentado',
                   NeoSegmented<String>(
                     values: const <String>['Día', 'Semana', 'Mes'],
@@ -524,39 +635,75 @@ class _DesignSystemShowcaseScreenState
                         selectedIcon: Icons.pie_chart,
                       ),
                       NeoBottomDestination(
-                        label: 'Más',
-                        icon: Icons.grid_view_outlined,
-                        selectedIcon: Icons.grid_view,
-                        dragSelectable: false,
+                        label: 'Metas',
+                        icon: Icons.savings_outlined,
+                        selectedIcon: Icons.savings,
                       ),
                     ],
                     selectedIndex: _navIndex,
-                    onSelected: (int index) {
-                      if (index == 4) {
-                        NeoMoreMenu.show(
-                          context,
-                          options: <NeoMoreOption>[
-                            NeoMoreOption(
-                              label: 'Metas',
-                              icon: Icons.savings_outlined,
-                              onTap: () {},
-                            ),
-                            NeoMoreOption(
-                              label: 'Analítica',
-                              icon: Icons.insights_outlined,
-                              onTap: () {},
-                            ),
-                            NeoMoreOption(
-                              label: 'Reportes',
-                              icon: Icons.file_download_outlined,
-                              onTap: () {},
-                            ),
-                          ],
-                        );
-                        return;
-                      }
-                      setState(() => _navIndex = index);
-                    },
+                    onSelected: (int index) =>
+                        setState(() => _navIndex = index),
+                  ),
+                ),
+                _section(
+                  context,
+                  'Menú lateral',
+                  NeoButton(
+                    label: 'Abrir menú',
+                    icon: Icons.menu,
+                    variant: NeoButtonVariant.secondary,
+                    onPressed: () => NeoMenuPanel.show(
+                      context,
+                      name: 'Ana Pérez',
+                      email: 'ana@saveup.cl',
+                      options: <NeoMenuOption>[
+                        NeoMenuOption(
+                          label: 'Colaboraciones',
+                          icon: Icons.people_alt_outlined,
+                          onTap: () {},
+                        ),
+                        NeoMenuOption(
+                          label: 'Analítica',
+                          icon: Icons.insights_outlined,
+                          onTap: () {},
+                        ),
+                        NeoMenuOption(
+                          label: 'Reportes',
+                          icon: Icons.file_download_outlined,
+                          badge: const NeoBadge(label: 'Pronto'),
+                          onTap: () {},
+                        ),
+                      ],
+                      settings: <NeoMenuOption>[
+                        NeoMenuOption(
+                          label: 'Tema',
+                          icon: Icons.palette_outlined,
+                          onTap: () {},
+                        ),
+                        NeoMenuOption(
+                          label: 'Cambiar contraseña',
+                          icon: Icons.lock_outline,
+                          onTap: () {},
+                        ),
+                        NeoMenuOption(
+                          label: 'Términos y privacidad',
+                          icon: Icons.description_outlined,
+                          onTap: () {},
+                        ),
+                      ],
+                      destructive: <NeoMenuOption>[
+                        NeoMenuOption(
+                          label: 'Eliminar cuenta',
+                          icon: Icons.person_remove_outlined,
+                          onTap: () {},
+                        ),
+                        NeoMenuOption(
+                          label: 'Cerrar sesión',
+                          icon: Icons.logout,
+                          onTap: () {},
+                        ),
+                      ],
+                    ),
                   ),
                 ),
                 _section(

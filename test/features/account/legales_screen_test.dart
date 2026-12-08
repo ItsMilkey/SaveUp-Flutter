@@ -59,7 +59,7 @@ Future<void> abrirLegales(
 
   if (conSesion) {
     // Con sesión el visor vive en el menú de cuenta del home real.
-    await tester.tap(find.text('Más'));
+    await tester.tap(find.byTooltip('Menú'));
     await tester.pumpAndSettle();
   }
   await tester.tap(find.text('Términos y privacidad'));

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:saveup_app/core/design_system/design_system.dart';
 import 'package:saveup_app/core/errors/app_failure.dart';
+import 'package:saveup_app/core/time/business_month.dart';
 import 'package:saveup_app/features/analitica/presentation/screens/analitica_screen.dart';
 import 'package:saveup_app/features/movimientos/data/dio_categorias_repository.dart';
 import 'package:saveup_app/features/presupuesto/data/dio_plan_mensual_repository.dart';
@@ -47,15 +48,23 @@ void main() {
       plan: planDePrueba(ingresoReferencia: d('1000000')),
     );
 
+    // La pantalla abre en el mes de negocio actual: se calcula, no se fija,
+    // para que la prueba no caduque al cambiar de mes.
+    final BusinessMonth mesActual = BusinessMonth.fromInstant(DateTime.now());
+    final BusinessMonth mesSiguiente = BusinessMonth(
+      mesActual.month == 12 ? mesActual.year + 1 : mesActual.year,
+      mesActual.month == 12 ? 1 : mesActual.month + 1,
+    );
+
     await montar(tester, plan: plan);
 
     expect(find.text('Sin movimientos'), findsOneWidget);
-    expect(find.text('2026-11'), findsOneWidget);
+    expect(find.text(mesActual.toString()), findsOneWidget);
 
     await tester.tap(find.byTooltip('Mes siguiente'));
     await tester.pumpAndSettle();
 
-    expect(plan.consultas, contains('2026-12'));
+    expect(plan.consultas, contains(mesSiguiente.toString()));
   });
 
   testWidgets('el tema oscuro monta sin excepciones', (
@@ -75,7 +84,8 @@ void main() {
 
   testWidgets('la falla del plan muestra reintento', (
     WidgetTester tester,
-  ) async {    await tester.pumpWidget(
+  ) async {
+    await tester.pumpWidget(
       ProviderScope(
         overrides: [
           planMensualRepositoryProvider.overrideWith(
@@ -110,6 +120,5 @@ class _PlanQueFalla implements PlanMensualRepository {
   }
 
   @override
-  dynamic noSuchMethod(Invocation invocation) =>
-      super.noSuchMethod(invocation);
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

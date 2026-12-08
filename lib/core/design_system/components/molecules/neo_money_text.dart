@@ -22,12 +22,14 @@ class NeoMoneyText extends StatelessWidget {
     this.size = NeoMoneySize.body,
     this.tone = NeoMoneyTone.neutral,
     this.signed = false,
+    this.maxLines = 1,
   });
 
   final Decimal amount;
   final NeoMoneySize size;
   final NeoMoneyTone tone;
   final bool signed;
+  final int? maxLines;
 
   @override
   Widget build(BuildContext context) {
@@ -68,7 +70,7 @@ class NeoMoneyText extends StatelessWidget {
 
     return Semantics(
       label: text,
-      child: Text(text, style: style, maxLines: 1, overflow: TextOverflow.fade),
+      child: Text(text, style: style, maxLines: maxLines, overflow: TextOverflow.fade),
     );
   }
 }

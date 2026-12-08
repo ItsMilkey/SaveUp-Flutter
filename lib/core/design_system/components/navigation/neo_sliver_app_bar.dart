@@ -9,15 +9,17 @@ import '../../tokens/app_typography.dart';
 /// Con [floating] y [snap] la barra se oculta al deslizar hacia abajo y
 /// reaparece en cuanto el usuario vuelve a subir, con la animación nativa.
 ///
-/// [brand] usa la tipografía de marca (Archivo Black) con un subrayado
-/// amarillo, en lugar del título de pantalla habitual.
+/// [brand] usa la tipografía de marca (Archivo Black) para el título.
 class NeoSliverAppBar extends StatelessWidget {
   const NeoSliverAppBar({
     super.key,
     required this.title,
     this.brand = false,
+    this.brandSize = 28,
     this.centerTitle = false,
+    this.showDivider = true,
     this.leading,
+    this.backgroundColor,
     this.actions = const <Widget>[],
     this.floating = false,
     this.pinned = false,
@@ -27,8 +29,11 @@ class NeoSliverAppBar extends StatelessWidget {
 
   final String title;
   final bool brand;
+  final double brandSize;
   final bool centerTitle;
+  final bool showDivider;
   final Widget? leading;
+  final Color? backgroundColor;
   final List<Widget> actions;
   final bool floating;
   final bool pinned;
@@ -45,7 +50,7 @@ class NeoSliverAppBar extends StatelessWidget {
           ? Text(
               title,
               maxLines: 1,
-              style: AppTypography.display(size: 28, color: colors.ink),
+              style: AppTypography.display(size: brandSize, color: colors.ink),
             )
           : Text(title),
       titleTextStyle: brand ? null : theme.textTheme.headlineSmall,
@@ -55,17 +60,19 @@ class NeoSliverAppBar extends StatelessWidget {
       floating: floating,
       pinned: pinned,
       snap: snap,
-      backgroundColor: colors.canvas,
+      backgroundColor: backgroundColor ?? colors.canvas,
       foregroundColor: colors.ink,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       scrolledUnderElevation: 0,
-      shape: Border(
-        bottom: BorderSide(
-          color: colors.border,
-          width: AppBorders.regular,
-        ),
-      ),
+      shape: showDivider
+          ? Border(
+              bottom: BorderSide(
+                color: colors.border,
+                width: AppBorders.regular,
+              ),
+            )
+          : null,
     );
   }
 }

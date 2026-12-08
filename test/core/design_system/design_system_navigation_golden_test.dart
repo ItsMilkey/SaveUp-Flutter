@@ -37,9 +37,9 @@ class _NavigationBoard extends StatelessWidget {
             selectedIcon: Icons.pie_chart,
           ),
           NeoBottomDestination(
-            label: 'Más',
-            icon: Icons.grid_view_outlined,
-            selectedIcon: Icons.grid_view,
+            label: 'Metas',
+            icon: Icons.savings_outlined,
+            selectedIcon: Icons.savings,
           ),
         ],
         selectedIndex: 1,

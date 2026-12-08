@@ -74,13 +74,22 @@ void main() {
     if (options.path.endsWith('/categorias')) {
       return categoriasResponse();
     }
+    if (options.path.endsWith('/metas/me')) {
+      return jsonResponse(<Object?>[]);
+    }
+    if (options.path.endsWith('/colaboraciones/actividad/me')) {
+      return jsonResponse(<Object?>[]);
+    }
+    if (options.path.contains('/planes/')) {
+      return planResumenResponse();
+    }
     return null;
   }
 
   Future<void> abrirAlta(WidgetTester tester) async {
     await tester.pumpWidget(testApp(adapter: adapter, tokenStore: tokenStore));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Nuevo movimiento'));
+    await tester.tap(find.text('Nuevo'));
     await tester.pumpAndSettle();
     expect(find.text('Descripción'), findsOneWidget);
   }
@@ -164,7 +173,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // Volvió al home y refrescó saldo/listado.
-    expect(find.text('Saldo disponible'), findsOneWidget);
+    expect(find.text('Saldo total'), findsOneWidget);
   });
 
   testWidgets(
@@ -351,7 +360,7 @@ void main() {
     await tester.tap(find.text('Guardar movimiento'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Saldo disponible'), findsOneWidget);
+    expect(find.text('Saldo total'), findsOneWidget);
   });
 
   testWidgets('el selector de gasto agrupa y oculta Sueldo/Ahorro', (

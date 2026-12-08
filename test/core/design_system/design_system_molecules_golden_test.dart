@@ -38,6 +38,19 @@ class _MoleculesBoard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: AppSpacing.sm),
+          NeoStatCard(
+            label: 'Meta de ahorro',
+            icon: Icons.savings_outlined,
+            accent: AppColors.green,
+            value: const Text('Viaje a Japón'),
+            progress: const NeoProgress(
+              value: 0.72,
+              tone: NeoProgressTone.cerca,
+              trailingLabel: '72 %',
+            ),
+            onTap: () {},
+          ),
+          const SizedBox(height: AppSpacing.sm),
           NeoListItem(
             leading: const Icon(Icons.shopping_bag_outlined),
             title: 'Supermercado',

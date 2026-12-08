@@ -11,6 +11,7 @@ import '../../../core/money/money_input_formatter.dart';
 import '../../../features/auth/domain/auth_session.dart';
 import '../../../features/auth/presentation/auth_controllers.dart';
 import '../domain/colaboracion.dart';
+import 'actividad_labels.dart';
 import 'colaboraciones_controller.dart';
 import 'colaboraciones_forms.dart';
 
@@ -1667,7 +1668,7 @@ class _ActividadCard extends StatelessWidget {
     final InvitacionColaborativa? invite = evento.invitacion;
     final String title = op?.descripcion ??
         invite?.nombreRecurso ??
-        _actividadLabel(evento.tipo);
+        actividadLabel(evento.tipo);
     return NeoSurface(
       density: AppDensity.section,
       child: Column(
@@ -1929,18 +1930,6 @@ String _estadoOperacion(EstadoColaborativo estado) => switch (estado) {
   EstadoColaborativo.pendiente => 'Pendiente',
   EstadoColaborativo.confirmado => 'Confirmado',
   EstadoColaborativo.rechazado => 'Rechazado',
-};
-
-String _actividadLabel(String tipo) => switch (tipo) {
-  'INVITACION' => 'Nueva invitación',
-  'INVITACION_ACEPTADA' => 'Invitación aceptada',
-  'INVITACION_RECHAZADA' => 'Invitación rechazada',
-  'MOVIMIENTO_PENDIENTE' => 'Movimiento pendiente',
-  'MOVIMIENTO_CONFIRMADO' => 'Movimiento confirmado',
-  'MOVIMIENTO_RECHAZADO' => 'Movimiento rechazado',
-  'CAMBIO_PENDIENTE' => 'Cambio pendiente',
-  'CAMBIO_CONFIRMADO' => 'Cambio confirmado',
-  _ => 'Actividad colaborativa',
 };
 
 String _fecha(DateTime date) =>

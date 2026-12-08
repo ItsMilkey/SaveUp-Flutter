@@ -9,6 +9,7 @@ import '../../../features/presupuesto/presentation/controllers/ejecucion_presupu
 import '../../metas/presentation/controllers/metas_controller.dart';
 import '../data/dio_colaboraciones_repository.dart';
 import '../domain/colaboracion.dart';
+import 'actividad_controller.dart';
 
 final AsyncNotifierProvider<ColaboracionesController, SnapshotColaboraciones>
 colaboracionesProvider =
@@ -126,11 +127,16 @@ class ColaboracionesAccionesController extends Notifier<AsyncValue<void>> {
         return true;
       });
 
-  Future<ColaboracionActionResult<bool>> marcarActividadLeida(int id) =>
-      ejecutar(() async {
-        await ref.read(colaboracionesRepositoryProvider).marcarActividadLeida(id);
-        return true;
-      });
+  Future<ColaboracionActionResult<bool>> marcarActividadLeida(int id) async {
+    final ColaboracionActionResult<bool> result = await ejecutar(() async {
+      await ref.read(colaboracionesRepositoryProvider).marcarActividadLeida(id);
+      return true;
+    });
+    if (result.failure == null) {
+      ref.invalidate(actividadProvider);
+    }
+    return result;
+  }
 
   Future<ColaboracionActionResult<OperacionColaborativa>> registrarAporte(
     int metaId, {

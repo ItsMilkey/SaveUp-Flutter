@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/routes.dart';
+import '../../../app/widgets/menu_lateral_button.dart';
 import '../../../core/design_system/design_system.dart';
 import '../../../core/errors/app_failure.dart';
 import '../../../core/errors/failure_messages.dart';
@@ -47,6 +48,7 @@ class _DeudasScreenState extends ConsumerState<DeudasScreen> {
               onPressed: () => context.push<void>(AppRoutes.simulador),
             ),
           ),
+          const MenuLateralButton(),
         ],
       ),
       body: Column(

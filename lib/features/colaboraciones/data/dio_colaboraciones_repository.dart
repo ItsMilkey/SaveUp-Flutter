@@ -40,6 +40,14 @@ class DioColaboracionesRepository implements ColaboracionesRepository {
   }
 
   @override
+  Future<List<ActividadColaborativa>> listarActividad() async {
+    final List<dynamic> respuesta = await readList(
+      () => client.get<dynamic>('/colaboraciones/actividad/me'),
+    );
+    return parseJson(() => _mapList(respuesta, _actividad));
+  }
+
+  @override
   Future<List<InvitacionColaborativa>> crearMeta(MetaCompartidaDatos datos) async {
     final Map<String, dynamic> body = await readObject(
       () => client.post<dynamic>(

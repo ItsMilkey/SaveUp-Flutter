@@ -1,8 +1,13 @@
+import 'package:decimal/decimal.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:saveup_app/app/router.dart';
+import 'package:saveup_app/app/routes.dart';
+import 'package:saveup_app/core/design_system/design_system.dart';
 import 'package:saveup_app/core/network/token_store.dart';
-import 'package:saveup_app/features/movimientos/domain/movimiento_tipo.dart';
+import 'package:saveup_app/features/movimientos/presentation/widgets/tarjeta_balance_mes.dart';
 
 import '../../support/fake_http_adapter.dart';
 import '../../support/test_app.dart';
@@ -35,7 +40,57 @@ Map<String, Object?> movimientoJson({
   },
 };
 
+Map<String, Object?> categoriaJson(
+  int id,
+  String codigo,
+  String nombre, {
+  String? tipo,
+}) => <String, Object?>{
+  'id': id,
+  'codigo': codigo,
+  'nombre': nombre,
+  'tipoPresupuesto': ?tipo,
+};
+
+ResponseBody categoriasResponse() => jsonResponse(<Object?>[
+  categoriaJson(1, 'ALIMENTACION_BASE', 'Alimentación Básica', tipo: 'NECESIDAD'),
+  categoriaJson(2, 'OCIO_RECREACION', 'Ocio y Recreación', tipo: 'DESEO'),
+  categoriaJson(3, 'SUELDO', 'Sueldo', tipo: 'OTROS'),
+]);
+
 void main() {
+  group('balanceDelMes (D18)', () {
+    test('sin ingreso no hay barra', () {
+      expect(
+        balanceDelMes(gasto: Decimal.fromInt(1000), ingreso: Decimal.zero),
+        isNull,
+      );
+    });
+
+    test('cortes 80 % y 100 % por multiplicación cruzada', () {
+      Decimal ingreso = Decimal.fromInt(100000);
+      BalanceMes? calcular(int gasto) => balanceDelMes(
+        gasto: Decimal.fromInt(gasto),
+        ingreso: ingreso,
+      );
+
+      expect(calcular(50000)!.tone, NeoProgressTone.bajo);
+      expect(calcular(79999)!.tone, NeoProgressTone.bajo);
+      expect(calcular(80000)!.tone, NeoProgressTone.cerca);
+      expect(calcular(100000)!.tone, NeoProgressTone.cerca);
+      expect(calcular(100001)!.tone, NeoProgressTone.sobre);
+      expect(calcular(150000)!.progreso, 1);
+    });
+
+    test('porcentaje redondeado sin decimales', () {
+      final BalanceMes balance = balanceDelMes(
+        gasto: Decimal.fromInt(12500),
+        ingreso: Decimal.fromInt(100000),
+      )!;
+      expect(balance.porcentaje.toString(), '13');
+    });
+  });
+
   late FakeHttpAdapter adapter;
   late InMemoryTokenStore tokenStore;
 
@@ -45,20 +100,58 @@ void main() {
     tokenStore.save(token: 'jwt.vigente', refreshToken: 'refresh.vigente');
   });
 
-  Future<void> abrirHome(WidgetTester tester) async {
+  /// Respuestas comunes del shell y del catálogo.
+  ResponseBody? baseGet(RequestOptions options) {
+    if (options.path.endsWith('/app/version')) {
+      return versionResponse();
+    }
+    if (options.path.endsWith('/usuarios/me')) {
+      return jsonResponse(meBody());
+    }
+    if (options.path.endsWith('/metas/me')) {
+      return jsonResponse(<Object?>[]);
+    }
+    if (options.path.endsWith('/colaboraciones/actividad/me')) {
+      return jsonResponse(<Object?>[]);
+    }
+    if (options.path.endsWith('/categorias')) {
+      return categoriasResponse();
+    }
+    if (options.path.contains('/planes/')) {
+      return planResumenResponse();
+    }
+    return null;
+  }
+
+  Future<void> abrirMovimientos(WidgetTester tester) async {
+    tester.view.physicalSize = const Size(420, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
     await tester.pumpWidget(testApp(adapter: adapter, tokenStore: tokenStore));
+    await tester.pumpAndSettle();
+    final ProviderContainer container = ProviderScope.containerOf(
+      tester.element(find.byType(MaterialApp)),
+    );
+    container.read(routerProvider).go(AppRoutes.movimientos);
     await tester.pumpAndSettle();
   }
 
-  testWidgets('muestra saldo formateado CLP y los movimientos', (
+  testWidgets('muestra el balance del mes y los movimientos', (
     WidgetTester tester,
   ) async {
     adapter.handler = (RequestOptions options) async {
-      if (options.path.endsWith('/app/version')) {
-        return versionResponse();
+      if (options.path.contains('/planes/')) {
+        return planResumenResponse(
+          ingresoReal: 100000,
+          gastoRealTotal: 12500,
+          disponibleReal: 87500,
+        );
       }
-      if (options.path.endsWith('/usuarios/me')) {
-        return jsonResponse(meBody());
+      final ResponseBody? base = baseGet(options);
+      if (base != null) {
+        return base;
       }
       if (options.path.endsWith('/saldos/me')) {
         return saldoResponse(saldo: -12500);
@@ -87,30 +180,123 @@ void main() {
       fail('petición inesperada: ${options.path}');
     };
 
-    await abrirHome(tester);
+    await abrirMovimientos(tester);
 
-    // Saldo y monto del movimiento de gasto (mismo valor, ambos visibles).
-    expect(find.text(r'-$12.500'), findsNWidgets(2));
+    // Balance del mes: gasto real sobre ingreso real (D18).
+    expect(find.text('Balance del mes'), findsOneWidget);
+    expect(find.text('13 % gastado'), findsOneWidget);
+    expect(find.byType(NeoProgress), findsOneWidget);
+
+    // Lista de movimientos.
     expect(find.text('Supermercado'), findsOneWidget);
     expect(find.text('Sueldo'), findsOneWidget);
     expect(find.textContaining('· Sueldo'), findsOneWidget);
+    expect(find.text(r'-$12.500'), findsOneWidget);
     expect(find.text(r'$50.000'), findsOneWidget);
-    expect(
-      find.textContaining('05-11-2026'),
-      findsNWidgets(2),
-    );
+    expect(find.textContaining('05-11-2026'), findsNWidgets(2));
     expect(find.text('2 movimiento(s)'), findsOneWidget);
+  });
+
+  testWidgets('el balance y los filtros aguantan text scale 2.0', (
+    WidgetTester tester,
+  ) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    adapter.handler = (RequestOptions options) async {
+      final ResponseBody? base = baseGet(options);
+      if (base != null) {
+        return base;
+      }
+      if (options.path.endsWith('/saldos/me')) {
+        return saldoResponse();
+      }
+      if (options.path.endsWith('/movimientos/paginados/me')) {
+        return paginaVaciaResponse();
+      }
+      fail('petición inesperada: ${options.path}');
+    };
+
+    await abrirMovimientos(tester);
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('Balance del mes'), findsOneWidget);
+    expect(find.text('Filtrar por'), findsOneWidget);
+    expect(find.text('Categoría'), findsOneWidget);
+    await tester.tap(find.text('Fecha'));
+    await tester.pumpAndSettle();
+    expect(find.text('Desde'), findsOneWidget);
+    expect(find.text('Hasta'), findsOneWidget);
+  });
+
+  testWidgets('sin ingreso no dibuja la barra y ofrece ir al plan', (
+    WidgetTester tester,
+  ) async {
+    adapter.handler = (RequestOptions options) async {
+      final ResponseBody? base = baseGet(options);
+      if (base != null) {
+        return base;
+      }
+      if (options.path.endsWith('/saldos/me')) {
+        return saldoResponse();
+      }
+      if (options.path.endsWith('/movimientos/paginados/me')) {
+        return paginaVaciaResponse();
+      }
+      fail('petición inesperada: ${options.path}');
+    };
+
+    await abrirMovimientos(tester);
+
+    expect(find.text('Balance del mes'), findsOneWidget);
+    expect(find.byType(NeoProgress), findsNothing);
+    expect(
+      find.textContaining('Sin ingresos este mes'),
+      findsOneWidget,
+    );
+    expect(find.text('Ver plan'), findsOneWidget);
+  });
+
+  testWidgets('el error del balance no oculta la lista', (
+    WidgetTester tester,
+  ) async {
+    adapter.handler = (RequestOptions options) async {
+      if (options.path.contains('/planes/')) {
+        return problemResponse('ERROR_INTERNO', statusCode: 500);
+      }
+      final ResponseBody? base = baseGet(options);
+      if (base != null) {
+        return base;
+      }
+      if (options.path.endsWith('/saldos/me')) {
+        return saldoResponse();
+      }
+      if (options.path.endsWith('/movimientos/paginados/me')) {
+        return jsonResponse(<String, Object?>{
+          'content': <Object?>[
+            movimientoJson(id: 1, monto: -12500, descripcion: 'Supermercado'),
+          ],
+          'currentPage': 0,
+          'totalItems': 1,
+          'totalPages': 1,
+        });
+      }
+      fail('petición inesperada: ${options.path}');
+    };
+
+    await abrirMovimientos(tester);
+
+    expect(find.text('Balance del mes'), findsNothing);
+    expect(find.text('Reintentar'), findsOneWidget);
+    expect(find.text('Supermercado'), findsOneWidget);
   });
 
   testWidgets('scroll infinito pide la página siguiente y se detiene', (
     WidgetTester tester,
   ) async {
     adapter.handler = (RequestOptions options) async {
-      if (options.path.endsWith('/app/version')) {
-        return versionResponse();
-      }
-      if (options.path.endsWith('/usuarios/me')) {
-        return jsonResponse(meBody());
+      final ResponseBody? base = baseGet(options);
+      if (base != null) {
+        return base;
       }
       if (options.path.endsWith('/saldos/me')) {
         return saldoResponse(saldo: 100000);
@@ -145,7 +331,7 @@ void main() {
       fail('petición inesperada: ${options.path}');
     };
 
-    await abrirHome(tester);
+    await abrirMovimientos(tester);
     expect(find.text('Movimiento 1'), findsOneWidget);
     expect(find.text('Once'), findsNothing);
 
@@ -169,11 +355,9 @@ void main() {
     WidgetTester tester,
   ) async {
     adapter.handler = (RequestOptions options) async {
-      if (options.path.endsWith('/app/version')) {
-        return versionResponse();
-      }
-      if (options.path.endsWith('/usuarios/me')) {
-        return jsonResponse(meBody());
+      final ResponseBody? base = baseGet(options);
+      if (base != null) {
+        return base;
       }
       if (options.path.endsWith('/saldos/me')) {
         return saldoResponse();
@@ -196,10 +380,12 @@ void main() {
       fail('petición inesperada: ${options.path}');
     };
 
-    await abrirHome(tester);
+    await abrirMovimientos(tester);
     expect(find.text('Cargando movimientos…'), findsNothing);
 
-    await tester.tap(find.byType(DropdownButton<MovimientoTipo>));
+    await tester.tap(find.text('Categoría'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Todos los tipos'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Gasto').last);
     await tester.pumpAndSettle();
@@ -223,29 +409,73 @@ void main() {
     expect(find.text('Sueldo'), findsOneWidget);
   });
 
+  testWidgets('filtrar por categoría envía categoriaId y se puede quitar', (
+    WidgetTester tester,
+  ) async {
+    adapter.handler = (RequestOptions options) async {
+      final ResponseBody? base = baseGet(options);
+      if (base != null) {
+        return base;
+      }
+      if (options.path.endsWith('/saldos/me')) {
+        return saldoResponse();
+      }
+      if (options.path.endsWith('/movimientos/paginados/me')) {
+        if (options.queryParameters['categoriaId'] == 2) {
+          return paginaVaciaResponse();
+        }
+        return jsonResponse(<String, Object?>{
+          'content': <Object?>[
+            movimientoJson(id: 1, monto: -1000, descripcion: 'Cine'),
+          ],
+          'currentPage': 0,
+          'totalItems': 1,
+          'totalPages': 1,
+        });
+      }
+      fail('petición inesperada: ${options.path}');
+    };
+
+    await abrirMovimientos(tester);
+
+    await tester.tap(find.text('Categoría'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ocio y Recreación'));
+    await tester.pumpAndSettle();
+
+    final RequestOptions filtrada = adapter.requests.lastWhere(
+      (RequestOptions r) => r.path.endsWith('/movimientos/paginados/me'),
+    );
+    expect(filtrada.queryParameters['categoriaId'], 2);
+    expect(filtrada.queryParameters['page'], 0);
+    expect(find.text('No hay movimientos para estos filtros.'), findsOneWidget);
+
+    // El chip queda activo con el nombre y se puede quitar.
+    expect(find.text('Ocio y Recreación'), findsOneWidget);
+    await tester.tap(find.text('Ocio y Recreación'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Todas las categorías'));
+    await tester.pumpAndSettle();
+
+    final RequestOptions limpia = adapter.requests.lastWhere(
+      (RequestOptions r) => r.path.endsWith('/movimientos/paginados/me'),
+    );
+    expect(limpia.queryParameters.containsKey('categoriaId'), isFalse);
+    expect(find.text('Cine'), findsOneWidget);
+  });
+
   testWidgets('editar un movimiento actualiza la lista y el saldo', (
     WidgetTester tester,
   ) async {
     int saldoLlamadas = 0;
     adapter.handler = (RequestOptions options) async {
-      if (options.path.endsWith('/app/version')) {
-        return versionResponse();
-      }
-      if (options.path.endsWith('/usuarios/me')) {
-        return jsonResponse(meBody());
+      final ResponseBody? base = baseGet(options);
+      if (base != null) {
+        return base;
       }
       if (options.path.endsWith('/saldos/me')) {
         saldoLlamadas += 1;
         return saldoResponse(saldo: saldoLlamadas == 1 ? -12500 : -13000);
-      }
-      if (options.path.endsWith('/categorias')) {
-        return jsonResponse(<Object?>[
-          <String, Object?>{
-            'id': 1,
-            'codigo': 'ALIMENTACION_BASE',
-            'nombre': 'Alimentación Básica',
-          },
-        ]);
       }
       if (options.path.endsWith('/movimientos/paginados/me')) {
         return jsonResponse(<String, Object?>{
@@ -295,7 +525,7 @@ void main() {
       fail('petición inesperada: ${options.method} ${options.path}');
     };
 
-    await abrirHome(tester);
+    await abrirMovimientos(tester);
     expect(find.text('Supermercado'), findsOneWidget);
 
     await tester.tap(find.text('Supermercado'));
@@ -326,10 +556,9 @@ void main() {
     await tester.tap(find.text('Guardar movimiento'));
     await tester.pumpAndSettle();
 
-    // De vuelta al home con el ítem reconciliado y el saldo refrescado.
+    // De vuelta a la lista con el ítem reconciliado y el saldo refrescado.
     expect(find.text('Supermercado editado'), findsOneWidget);
-    // Saldo y monto del ítem comparten el mismo valor.
-    expect(find.text(r'-$13.000'), findsNWidgets(2));
+    expect(find.text(r'-$13.000'), findsOneWidget);
     expect(saldoLlamadas, 2);
   });
 
@@ -339,11 +568,9 @@ void main() {
     int saldoLlamadas = 0;
     bool eliminado = false;
     adapter.handler = (RequestOptions options) async {
-      if (options.path.endsWith('/app/version')) {
-        return versionResponse();
-      }
-      if (options.path.endsWith('/usuarios/me')) {
-        return jsonResponse(meBody());
+      final ResponseBody? base = baseGet(options);
+      if (base != null) {
+        return base;
       }
       if (options.path.endsWith('/saldos/me')) {
         saldoLlamadas += 1;
@@ -368,7 +595,7 @@ void main() {
       fail('petición inesperada: ${options.method} ${options.path}');
     };
 
-    await abrirHome(tester);
+    await abrirMovimientos(tester);
     expect(find.text('Supermercado'), findsOneWidget);
 
     await tester.drag(find.text('Supermercado'), const Offset(-600, 0));

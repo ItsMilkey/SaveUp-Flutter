@@ -12,7 +12,7 @@ abstract final class AppRoutes {
   /// Creación de cuenta.
   static const String registro = '/registro';
 
-  /// Home provisorio (se reemplaza en F3).
+  /// Inicio real de la app (F16): saludo, saldo, resumen y recientes.
   static const String home = '/home';
 
   /// Cambio de contraseña (sesión activa).
@@ -26,6 +26,9 @@ abstract final class AppRoutes {
 
   /// Alta mínima de movimiento (formulario con sugeridor).
   static const String nuevoMovimiento = '/movimientos/nuevo';
+
+  /// Listado completo de movimientos (F16), dentro del shell.
+  static const String movimientos = '/movimientos';
 
   /// Edición de un movimiento (recibe el `Movimiento` por `extra`).
   static const String editarMovimiento = '/movimientos/editar';

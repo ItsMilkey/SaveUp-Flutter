@@ -19,6 +19,7 @@ import '../features/deudas/presentation/deuda_form_screen.dart';
 import '../features/deudas/presentation/deudas_screen.dart';
 import '../features/deudas/presentation/simulador_screen.dart';
 import '../features/deudas/domain/deuda.dart';
+import '../features/inicio/presentation/home_screen.dart';
 import '../features/presupuesto/presentation/screens/plan_screen.dart';
 import '../features/presupuesto/presentation/screens/configuracion_regla_screen.dart';
 import '../features/presupuesto/presentation/screens/ejecucion_presupuesto_screen.dart';
@@ -146,11 +147,6 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
         builder: (_, _) => const CategoriasPresupuestoScreen(),
       ),
       GoRoute(
-        path: AppRoutes.metas,
-        name: 'metas',
-        builder: (_, _) => const MetasScreen(),
-      ),
-      GoRoute(
         path: AppRoutes.colaboraciones,
         name: 'colaboraciones',
         builder: (_, _) => const ColaboracionesScreen(),
@@ -198,7 +194,7 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
           GoRoute(
             path: AppRoutes.home,
             name: 'home',
-            builder: (_, _) => const MovimientosScreen(),
+            builder: (_, _) => const HomeScreen(),
           ),
           GoRoute(
             path: AppRoutes.deudas,
@@ -214,6 +210,16 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
             path: AppRoutes.presupuestoConfiguracion,
             name: 'presupuestoConfiguracion',
             builder: (_, _) => const ConfiguracionReglaScreen(),
+          ),
+          GoRoute(
+            path: AppRoutes.metas,
+            name: 'metas',
+            builder: (_, _) => const MetasScreen(),
+          ),
+          GoRoute(
+            path: AppRoutes.movimientos,
+            name: 'movimientos',
+            builder: (_, _) => const MovimientosScreen(),
           ),
         ],
       ),

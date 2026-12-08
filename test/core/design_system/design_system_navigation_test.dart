@@ -19,11 +19,7 @@ const List<NeoBottomDestination> _navDestinations = <NeoBottomDestination>[
   ),
   NeoBottomDestination(label: 'Plan', icon: Icons.calendar_month_outlined),
   NeoBottomDestination(label: 'Presupuesto', icon: Icons.pie_chart_outline),
-  NeoBottomDestination(
-    label: 'Más',
-    icon: Icons.grid_view_outlined,
-    dragSelectable: false,
-  ),
+  NeoBottomDestination(label: 'Metas', icon: Icons.savings_outlined),
 ];
 
 Widget _nav({
@@ -59,11 +55,11 @@ void main() {
     expect(find.text('Deudas'), findsOneWidget);
     expect(find.text('Plan'), findsOneWidget);
     expect(find.text('Presupuesto'), findsOneWidget);
-    expect(find.text('Más'), findsOneWidget);
+    expect(find.text('Metas'), findsOneWidget);
 
     await tester.tap(find.text('Deudas'));
     expect(selected, <int>[1]);
-    await tester.tap(find.text('Más'));
+    await tester.tap(find.text('Metas'));
     expect(selected, <int>[1, 4]);
   });
 
@@ -149,22 +145,6 @@ void main() {
           .dx,
       closeTo(tester.getCenter(find.text('Inicio')).dx, 0.1),
     );
-  });
-
-  testWidgets('NeoBottomNav excluye Más del arrastre', (
-    WidgetTester tester,
-  ) async {
-    final List<int> selected = <int>[];
-    await tester.pumpWidget(_nav(selectedIndex: 0, onSelected: selected.add));
-
-    final TestGesture gesture = await tester.startGesture(
-      tester.getCenter(find.text('Inicio')),
-    );
-    await gesture.moveTo(tester.getCenter(find.text('Más')));
-    await tester.pump();
-    await gesture.up();
-
-    expect(selected, isEmpty);
   });
 
   testWidgets('NeoBottomNav cancela una preselección ante cambio externo', (
@@ -351,6 +331,174 @@ void main() {
       expect(find.text('Metas'), findsNothing);
     },
   );
+
+  testWidgets('NeoMenuPanel muestra cabecera, ajustes y grupo destructivo', (
+    WidgetTester tester,
+  ) async {
+    int general = 0;
+    int settings = 0;
+    int destructive = 0;
+    await tester.pumpWidget(
+      _wrap(
+        Builder(
+          builder: (BuildContext context) => NeoButton(
+            label: 'Abrir',
+            onPressed: () => NeoMenuPanel.show(
+              context,
+              name: 'Ana Pérez',
+              email: 'ana@saveup.cl',
+              options: <NeoMenuOption>[
+                NeoMenuOption(
+                  label: 'Colaboraciones',
+                  icon: Icons.people_alt_outlined,
+                  onTap: () => general += 1,
+                ),
+              ],
+              settings: <NeoMenuOption>[
+                NeoMenuOption(
+                  label: 'Tema',
+                  icon: Icons.palette_outlined,
+                  onTap: () => settings += 1,
+                ),
+              ],
+              destructive: <NeoMenuOption>[
+                NeoMenuOption(
+                  label: 'Cerrar sesión',
+                  icon: Icons.logout,
+                  onTap: () => destructive += 1,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Abrir'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Ana Pérez'), findsOneWidget);
+    expect(find.text('ana@saveup.cl'), findsOneWidget);
+    expect(find.text('AP'), findsOneWidget);
+    expect(find.text('AJUSTES'), findsOneWidget);
+    expect(find.text('Cerrar sesión'), findsOneWidget);
+
+    final Finder panel = find.byKey(const ValueKey<String>('neo-menu-panel'));
+    final Container surface =
+        tester.element(panel).findAncestorWidgetOfExactType<Container>()!;
+    final BoxDecoration decoration = surface.decoration! as BoxDecoration;
+    expect(decoration.color, SaveUpColors.light.menuPanel);
+    expect(decoration.boxShadow, isNotEmpty);
+
+    final Text logout = tester.widget(find.text('Cerrar sesión'));
+    expect(logout.style!.color, SaveUpColors.light.negativeText);
+
+    await tester.tap(find.text('Colaboraciones'));
+    await tester.pumpAndSettle();
+    expect(general, 1);
+    expect(find.text('Ana Pérez'), findsNothing);
+
+    await tester.tap(find.text('Abrir'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tema'));
+    await tester.pumpAndSettle();
+    expect(settings, 1);
+
+    await tester.tap(find.text('Abrir'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cerrar sesión'));
+    await tester.pumpAndSettle();
+    expect(destructive, 1);
+  });
+
+  testWidgets('NeoMenuPanel respeta disableAnimations', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: SaveUpTheme.light(),
+        home: MediaQuery(
+          data: const MediaQueryData(disableAnimations: true),
+          child: Scaffold(
+            body: Builder(
+              builder: (BuildContext context) => NeoButton(
+                label: 'Abrir',
+                onPressed: () => NeoMenuPanel.show(
+                  context,
+                  name: 'Ana Pérez',
+                  email: 'ana@saveup.cl',
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Abrir'));
+    await tester.pump();
+
+    final Finder panel = find.byKey(const ValueKey<String>('neo-menu-panel'));
+    expect(panel, findsOneWidget);
+    expect(tester.getTopLeft(panel).dx, lessThan(800));
+  });
+
+  testWidgets('NeoMenuPanel no desborda en móvil estrecho con texto ampliado', (
+    WidgetTester tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(320, 640));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: SaveUpTheme.light(),
+        home: MediaQuery(
+          data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+          child: Scaffold(
+            body: Builder(
+              builder: (BuildContext context) => NeoButton(
+                label: 'Abrir',
+                onPressed: () => NeoMenuPanel.show(
+                  context,
+                  name: 'Ana Pérez',
+                  email: 'ana@saveup.cl',
+                  options: <NeoMenuOption>[
+                    NeoMenuOption(
+                      label: 'Colaboraciones',
+                      icon: Icons.people_alt_outlined,
+                      onTap: () {},
+                    ),
+                  ],
+                  settings: <NeoMenuOption>[
+                    NeoMenuOption(
+                      label: 'Términos y privacidad',
+                      icon: Icons.description_outlined,
+                      onTap: () {},
+                    ),
+                  ],
+                  destructive: <NeoMenuOption>[
+                    NeoMenuOption(
+                      label: 'Cerrar sesión',
+                      icon: Icons.logout,
+                      onTap: () {},
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Abrir'));
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('Ana Pérez'), findsOneWidget);
+    expect(find.text('AJUSTES'), findsOneWidget);
+    expect(find.text('Cerrar sesión'), findsOneWidget);
+  });
 
   testWidgets('NeoScaffold integra app bar, body y navegación', (
     WidgetTester tester,

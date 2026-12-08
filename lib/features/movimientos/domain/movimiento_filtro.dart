@@ -7,9 +7,9 @@ import 'movimiento_tipo.dart';
 
 /// Filtros de `GET /movimientos/paginados/me`.
 ///
-/// El contrato acepta además `categoriaId`, `partidaId`, `q` y montos; en
-/// este corte la UI solo expone rango de fechas y tipo, pero el modelo soporta
-/// todos para no rehacerlo en F3b.
+/// El contrato acepta además `partidaId`, `q` y montos; en este corte la UI
+/// expone rango de fechas, tipo y categoría, pero el modelo soporta todos para
+/// no rehacerlo.
 class MovimientoFiltro {
   const MovimientoFiltro({
     this.desde,
@@ -82,14 +82,18 @@ class MovimientoFiltro {
     CalendarDate? desde,
     CalendarDate? hasta,
     MovimientoTipo? tipo,
+    int? categoriaId,
     bool limpiarTipo = false,
     bool limpiarFechas = false,
+    bool limpiarDesde = false,
+    bool limpiarHasta = false,
+    bool limpiarCategoria = false,
   }) {
     return MovimientoFiltro(
-      desde: limpiarFechas ? null : (desde ?? this.desde),
-      hasta: limpiarFechas ? null : (hasta ?? this.hasta),
+      desde: limpiarFechas || limpiarDesde ? null : (desde ?? this.desde),
+      hasta: limpiarFechas || limpiarHasta ? null : (hasta ?? this.hasta),
       tipo: limpiarTipo ? null : (tipo ?? this.tipo),
-      categoriaId: categoriaId,
+      categoriaId: limpiarCategoria ? null : (categoriaId ?? this.categoriaId),
       partidaId: partidaId,
       q: q,
       montoMin: montoMin,

@@ -78,6 +78,17 @@ class MovimientosController extends Notifier<MovimientosState> {
     await Future.wait<void>(<Future<void>>[_cargarSaldo(), _cargarPagina(0)]);
   }
 
+  /// Carga solo si todavía no hay datos.
+  ///
+  /// Inicio y Movimientos comparten este provider: Inicio inicializa y
+  /// Movimientos no vuelve a pedir lo que ya está en memoria.
+  Future<void> asegurarInicializado() {
+    if (state.inicializado || state.cargandoPagina) {
+      return Future<void>.value();
+    }
+    return inicializar();
+  }
+
   /// Pull-to-refresh / volver de registrar: recarga saldo y primera página.
   Future<void> refrescar() async {
     state = MovimientosState(
@@ -91,30 +102,28 @@ class MovimientosController extends Notifier<MovimientosState> {
 
   void setDesde(CalendarDate? desde) {
     _aplicarFiltro(
-      MovimientoFiltro(
-        desde: desde,
-        hasta: state.filtro.hasta,
-        tipo: state.filtro.tipo,
-      ),
+      state.filtro.copyWith(desde: desde, limpiarDesde: desde == null),
     );
   }
 
   void setHasta(CalendarDate? hasta) {
     _aplicarFiltro(
-      MovimientoFiltro(
-        desde: state.filtro.desde,
-        hasta: hasta,
-        tipo: state.filtro.tipo,
-      ),
+      state.filtro.copyWith(hasta: hasta, limpiarHasta: hasta == null),
     );
   }
 
   void setTipo(MovimientoTipo? tipo) {
     _aplicarFiltro(
-      MovimientoFiltro(
-        desde: state.filtro.desde,
-        hasta: state.filtro.hasta,
-        tipo: tipo,
+      state.filtro.copyWith(tipo: tipo, limpiarTipo: tipo == null),
+    );
+  }
+
+  /// Filtro por categoría; conserva fechas y tipo.
+  void setCategoria(int? categoriaId) {
+    _aplicarFiltro(
+      state.filtro.copyWith(
+        categoriaId: categoriaId,
+        limpiarCategoria: categoriaId == null,
       ),
     );
   }

@@ -48,6 +48,13 @@ horizontal.
 - Cambiar rutas, número/orden de destinos, shell de detalles o comportamiento del menú `Más`.
 - Añadir backend, estado global, dependencias o lógica de negocio.
 
+> **Nota (2026-12-01):** la decisión **D19** de F16 supersede el primer punto de «Fuera de
+> alcance»: «Más» se retira de la nav y su lugar lo ocupa **Metas**, que pasa a ser destino
+> arrastrable; las opciones del menú se mudan a un panel lateral `≡`. Como ya no hay destinos
+> excluidos del arrastre, `NeoBottomDestination.dragSelectable` se elimina junto con su test.
+> El resto de las reglas de esta tarea (indicador elevado, tap, Semantics, movimiento reducido)
+> sigue vigente.
+
 ## Criterios de aceptación
 
 - El icono de la ruta actual es visiblemente más grande y se eleva sobre la píldora; el indicador

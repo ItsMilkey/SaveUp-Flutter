@@ -1,16 +1,15 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/design_system/design_system.dart';
-import '../features/account/presentation/eliminar_cuenta_dialog.dart';
-import '../features/auth/presentation/auth_controllers.dart';
 import 'routes.dart';
 
-/// Shell de navegación principal (Opción B):
-/// Inicio · Deudas · Plan · Presupuesto · Más.
-class AppShell extends ConsumerWidget {
+/// Shell de navegación principal:
+/// Inicio · Deudas · Plan · Presupuesto · Metas.
+///
+/// El menú de cuenta ya no es un destino: vive en el botón `≡` de cada raíz
+/// (ver `MenuLateralButton`).
+class AppShell extends StatelessWidget {
   const AppShell({super.key, required this.location, required this.child});
 
   final String location;
@@ -39,34 +38,34 @@ class AppShell extends ConsumerWidget {
           selectedIcon: Icons.pie_chart,
         ),
         NeoBottomDestination(
-          label: 'Más',
-          icon: Icons.grid_view_outlined,
-          selectedIcon: Icons.grid_view,
-          dragSelectable: false,
+          label: 'Metas',
+          icon: Icons.savings_outlined,
+          selectedIcon: Icons.savings,
         ),
       ];
 
+  static const List<String> _rutas = <String>[
+    AppRoutes.home,
+    AppRoutes.deudas,
+    AppRoutes.plan,
+    AppRoutes.presupuestoConfiguracion,
+    AppRoutes.metas,
+  ];
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
+    final SaveUpColors colors = Theme.of(context).extension<SaveUpColors>()!;
+    final bool isHome = location == AppRoutes.home;
+    final Widget navigation = NeoBottomNav(
+      destinations: _destinations,
+      selectedIndex: _indicePara(location),
+      onSelected: (int index) => GoRouter.of(context).go(_rutas[index]),
+    );
     return NeoScaffold(
+      backgroundColor: isHome ? colors.dashboardHeader : null,
+      extendBody: isHome,
       body: child,
-      bottomNavigationBar: NeoBottomNav(
-        destinations: _destinations,
-        selectedIndex: _indicePara(location),
-        onSelected: (int index) {
-          if (index == _destinations.length - 1) {
-            _abrirMas(context, ref);
-            return;
-          }
-          const List<String> rutas = <String>[
-            AppRoutes.home,
-            AppRoutes.deudas,
-            AppRoutes.plan,
-            AppRoutes.presupuestoConfiguracion,
-          ];
-          GoRouter.of(context).go(rutas[index]);
-        },
-      ),
+      bottomNavigationBar: navigation,
     );
   }
 
@@ -80,67 +79,10 @@ class AppShell extends ConsumerWidget {
     if (location.startsWith(AppRoutes.presupuestoConfiguracion)) {
       return 3;
     }
+    if (location.startsWith(AppRoutes.metas)) {
+      return 4;
+    }
+    // Inicio y la lista completa de movimientos comparten el destino Inicio.
     return 0;
-  }
-
-  Future<void> _abrirMas(BuildContext context, WidgetRef ref) {
-    return NeoMoreMenu.show(
-      context,
-      options: <NeoMoreOption>[
-        NeoMoreOption(
-          label: 'Metas',
-          icon: Icons.savings_outlined,
-          onTap: () => GoRouter.of(context).push(AppRoutes.metas),
-        ),
-        NeoMoreOption(
-          label: 'Colaboraciones',
-          icon: Icons.people_alt_outlined,
-          onTap: () => GoRouter.of(context).push(AppRoutes.colaboraciones),
-        ),
-        NeoMoreOption(
-          label: 'Analítica',
-          icon: Icons.insights_outlined,
-          onTap: () => GoRouter.of(context).push(AppRoutes.analitica),
-        ),
-        NeoMoreOption(
-          label: 'Reportes',
-          icon: Icons.file_download_outlined,
-          onTap: () => GoRouter.of(context).push(AppRoutes.reportes),
-        ),
-        NeoMoreOption(
-          label: 'Tema',
-          icon: Icons.palette_outlined,
-          onTap: () => GoRouter.of(context).push(AppRoutes.apariencia),
-        ),
-        NeoMoreOption(
-          label: 'Cambiar contraseña',
-          icon: Icons.lock_outline,
-          showDividerBefore: true,
-          onTap: () => GoRouter.of(context).push(AppRoutes.cambiarContrasena),
-        ),
-        NeoMoreOption(
-          label: 'Términos y privacidad',
-          icon: Icons.description_outlined,
-          onTap: () => GoRouter.of(context).push(AppRoutes.legales),
-        ),
-        NeoMoreOption(
-          label: 'Eliminar cuenta',
-          icon: Icons.person_remove_outlined,
-          onTap: () => EliminarCuentaDialog.show(context),
-        ),
-        NeoMoreOption(
-          label: 'Cerrar sesión',
-          icon: Icons.logout,
-          onTap: () => ref.read(authSessionProvider.notifier).logout(),
-        ),
-        if (kDebugMode)
-          NeoMoreOption(
-            label: 'Design System',
-            icon: Icons.palette_outlined,
-            showDividerBefore: true,
-            onTap: () => GoRouter.of(context).push(AppRoutes.designSystem),
-          ),
-      ],
-    );
   }
 }

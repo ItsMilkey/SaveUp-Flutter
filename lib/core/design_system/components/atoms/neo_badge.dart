@@ -15,6 +15,7 @@ class NeoBadge extends StatelessWidget {
     this.color = AppColors.yellow,
     this.textColor,
     this.icon,
+    this.iconColor,
     this.compact = false,
   });
 
@@ -22,6 +23,7 @@ class NeoBadge extends StatelessWidget {
   final Color color;
   final Color? textColor;
   final IconData? icon;
+  final Color? iconColor;
   final bool compact;
 
   @override
@@ -45,15 +47,17 @@ class NeoBadge extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
           if (icon != null) ...<Widget>[
-            Icon(icon, size: 12, color: foreground),
+            Icon(icon, size: 12, color: iconColor ?? foreground),
             const SizedBox(width: AppSpacing.xs),
           ],
-          Text(
-            label,
-            style: AppTypography.text(
-              size: 11,
-              weight: FontWeight.w600,
-              color: foreground,
+          Flexible(
+            child: Text(
+              label,
+              style: AppTypography.text(
+                size: 11,
+                weight: FontWeight.w600,
+                color: foreground,
+              ),
             ),
           ),
         ],

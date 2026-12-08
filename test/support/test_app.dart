@@ -4,8 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:saveup_app/app/router.dart';
 import 'package:saveup_app/app/theme.dart';
 import 'package:saveup_app/core/network/api_client.dart';
+import 'package:saveup_app/core/network/server_warmup.dart';
 import 'package:saveup_app/core/network/session_events.dart';
 import 'package:saveup_app/core/network/token_store.dart';
+import 'package:saveup_app/core/time/business_month.dart';
 import 'package:saveup_app/features/app_version/data/app_version_sources.dart';
 import 'package:saveup_app/features/app_version/domain/app_platform.dart';
 
@@ -31,6 +33,12 @@ ProviderScope testApp({
             Dio(BaseOptions(baseUrl: baseUrl))..httpClientAdapter = adapter,
       ),
       tokenStoreProvider.overrideWith((Ref ref) => tokenStore),
+      // El calentamiento del backend se prueba aparte
+      // (`test/core/network/server_warmup_test.dart`): en el resto de la suite
+      // el servidor se considera despierto y no hay sondeo extra.
+      backendProbeProvider.overrideWith(
+        (Ref ref) => ({required Duration timeout}) async {},
+      ),
       if (sessionEvents != null)
         sessionEventsProvider.overrideWith((Ref ref) => sessionEvents),
       appVersionReaderProvider.overrideWith((Ref ref) {
@@ -71,4 +79,37 @@ ResponseBody paginaVaciaResponse() => jsonResponse(<String, Object?>{
   'currentPage': 0,
   'totalItems': 0,
   'totalPages': 0,
+});
+
+/// Respuesta mínima de `GET /planes/{mes}` para el resumen de Inicio.
+///
+/// Incluye el bloque `resumen` aunque no exista plan, igual que el contrato.
+ResponseBody planResumenResponse({
+  num ingresoReal = 0,
+  num gastoRealTotal = 0,
+  num disponibleReal = 0,
+}) => jsonResponse(<String, Object?>{
+  'mes': BusinessMonth.fromInstant(DateTime.now()).toString(),
+  'existe': false,
+  'ingresoReferencia': null,
+  'resumen': <String, Object?>{
+    'planificadoTotal': 0,
+    'remanenteLibre': null,
+    'margenSeguridadPct': null,
+    'excedeIngreso': false,
+    'ingresoReal': ingresoReal,
+    'gastoRealTotal': gastoRealTotal,
+    'disponibleReal': disponibleReal,
+    'ahorroRegistrado': 0,
+    'sinPlanificar': <String, Object?>{
+      'monto': 0,
+      'movimientos': 0,
+      'porMotivo': <Object?>[],
+    },
+  },
+  'porCategoria': <Object?>[],
+  'partidas': <Object?>[],
+  'repartoPorTipo': <Object?>[],
+  'grupos': <Object?>[],
+  'avisos': <Object?>[],
 });

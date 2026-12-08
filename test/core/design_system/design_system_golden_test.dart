@@ -61,6 +61,49 @@ class _AtomsBoard extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.md),
           const NeoProgress(value: 0.72, label: 'Meta · 72 %'),
+          const SizedBox(height: AppSpacing.sm),
+          const NeoProgress(
+            value: 0.62,
+            tone: NeoProgressTone.bajo,
+            label: 'Bajo',
+            trailingLabel: '62 % gastado',
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          const NeoProgress(
+            value: 0.91,
+            tone: NeoProgressTone.cerca,
+            label: 'Cerca',
+            trailingLabel: '91 % gastado',
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          const NeoProgress(
+            value: 1.1,
+            tone: NeoProgressTone.sobre,
+            label: 'Sobre',
+            trailingLabel: '110 % gastado',
+          ),
+          const SizedBox(height: AppSpacing.md),
+          const Wrap(
+            spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.sm,
+            children: <Widget>[
+              NeoFilterChip(label: 'Categoría', icon: Icons.category_outlined),
+              NeoFilterChip(
+                label: 'Este mes',
+                icon: Icons.calendar_today_outlined,
+                selected: true,
+              ),
+              NeoFilterChip(label: 'Comida', selected: true, onRemove: _noop),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.md),
+          const Row(
+            children: <Widget>[
+              NeoNotificationButton(onPressed: _noop),
+              SizedBox(width: AppSpacing.sm),
+              NeoNotificationButton(onPressed: _noop, count: 3),
+            ],
+          ),
           const SizedBox(height: AppSpacing.md),
           NeoCard(
             density: AppDensity.list,
@@ -132,3 +175,5 @@ void main() {
     );
   });
 }
+
+void _noop() {}
