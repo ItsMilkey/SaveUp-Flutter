@@ -284,6 +284,20 @@ void main() {
     position.jumpTo(48);
     await tester.pump();
     expect(amountSize(), 32);
+
+    final Finder scrollView = find.byType(CustomScrollView);
+    final Finder newButton = find.text('Nuevo');
+    expect(tester.getBottomLeft(scrollView).dy, 640);
+    position.jumpTo(position.maxScrollExtent);
+    await tester.pumpAndSettle();
+    final Finder lastRow = find.ancestor(
+      of: find.text('Movimiento 5'),
+      matching: find.byType(MovimientoFila),
+    );
+    expect(
+      tester.getBottomLeft(lastRow).dy,
+      lessThan(tester.getTopLeft(newButton).dy),
+    );
     expect(tester.takeException(), isNull);
   });
 

@@ -11,6 +11,7 @@ class NeoScaffold extends StatelessWidget {
     this.bottomNavigationBar,
     this.floatingActionButton,
     this.backgroundColor,
+    this.extendBody = false,
   });
 
   final Widget body;
@@ -18,12 +19,14 @@ class NeoScaffold extends StatelessWidget {
   final Widget? bottomNavigationBar;
   final Widget? floatingActionButton;
   final Color? backgroundColor;
+  final bool extendBody;
 
   @override
   Widget build(BuildContext context) {
     final SaveUpColors colors = Theme.of(context).extension<SaveUpColors>()!;
     return Scaffold(
       appBar: appBar,
+      extendBody: extendBody,
       body: body,
       bottomNavigationBar: bottomNavigationBar,
       floatingActionButton: floatingActionButton,

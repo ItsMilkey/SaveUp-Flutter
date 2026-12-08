@@ -80,6 +80,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
     return NeoScaffold(
       backgroundColor: colors.dashboardHeader,
+      extendBody: true,
       appBar: AppBar(
         title: Text(
           AppConfig.appName,
@@ -160,10 +161,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               builder: (BuildContext context, SliverConstraints constraints) {
                 // Los estados con poco contenido también permiten plegar el saldo.
                 final double minimumScroll = reduceMotion ? 0 : _collapseDistance;
+                // El último movimiento puede desplazarse por encima de ambos
+                // controles, aunque el listado se pinte por debajo de ellos.
+                final double controlsInset = MediaQuery.paddingOf(context).bottom;
                 final double remaining = (
                   constraints.viewportMainAxisExtent + minimumScroll -
                   constraints.precedingScrollExtent
-                ).clamp(0.0, double.infinity);
+                ).clamp(controlsInset, double.infinity);
                 return SliverToBoxAdapter(
                   child: HomePanelFrame(child: SizedBox(height: remaining)),
                 );
@@ -172,7 +176,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ],
         ),
       ),
-      bottomNavigationBar: HomePanelFrame(
+      bottomNavigationBar: SafeArea(
+        top: false,
         child: NuevoMovimientoFooter(onPressed: _nuevoMovimiento),
       ),
     );

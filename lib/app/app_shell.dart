@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/design_system/design_system.dart';
-import '../features/inicio/presentation/widgets/home_panel_frame.dart';
 import 'routes.dart';
 
 /// Shell de navegación principal:
@@ -64,10 +63,9 @@ class AppShell extends StatelessWidget {
     );
     return NeoScaffold(
       backgroundColor: isHome ? colors.dashboardHeader : null,
+      extendBody: isHome,
       body: child,
-      bottomNavigationBar: isHome
-          ? HomePanelFrame(child: navigation)
-          : navigation,
+      bottomNavigationBar: navigation,
     );
   }
 

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/design_system/design_system.dart';
 
-/// Tramo de la superficie continua de Inicio entre el scroll y los pies fijos.
+/// Superficie de Inicio con un contorno en el borde superior.
 class HomePanelFrame extends StatelessWidget {
   const HomePanelFrame({
     super.key,
@@ -26,7 +26,7 @@ class HomePanelFrame extends StatelessWidget {
         boxShadow: top
             ? <BoxShadow>[
                 BoxShadow(
-                  color: theme.shadowColor.withValues(alpha: 0.16),
+                  color: theme.shadowColor.withValues(alpha: 0.12),
                   offset: const Offset(0, -AppSpacing.xs),
                   blurRadius: AppSpacing.md,
                 ),
@@ -50,7 +50,7 @@ class _TopOutline extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    const double inset = AppBorders.regular / 2;
+    const double inset = AppBorders.thin / 2;
     const double radius = AppRadii.xl;
     const Radius arc = Radius.circular(radius - inset);
     final Path outline = Path()
@@ -63,7 +63,7 @@ class _TopOutline extends CustomPainter {
       Paint()
         ..color = color
         ..style = PaintingStyle.stroke
-        ..strokeWidth = AppBorders.regular,
+        ..strokeWidth = AppBorders.thin,
     );
   }
 
