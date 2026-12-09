@@ -15,6 +15,7 @@ import '../../../auth/presentation/auth_controllers.dart';
 import '../../domain/plan_calculo.dart';
 import '../../domain/plan_mensual.dart';
 import '../controllers/plan_mensual_controller.dart';
+import '../plan_labels.dart';
 import '../widgets/distribucion_planificada_card.dart';
 import '../widgets/grupos_plan_dialog.dart';
 import '../widgets/ingreso_referencia_dialog.dart';
@@ -79,7 +80,9 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
 
     return NeoScaffold(
       floatingActionButton: estado.plan?.existe ?? false
-          ? _BotonMenuPlan(onPressed: _abrirMenu)
+          ? (estado.cambiandoModo
+                ? null
+                : _BotonMenuPlan(onPressed: _abrirMenu))
           : null,
       appBar: NeoAppBar(
         title: 'Planificación',
@@ -90,19 +93,21 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
                 : Icons.history_toggle_off,
             tooltip: 'Referencias históricas',
             variant: NeoIconButtonVariant.ghost,
-            onPressed: _alternarReferencias,
+            onPressed: estado.cambiandoModo ? null : _alternarReferencias,
           ),
           NeoIconButton(
             icon: Icons.folder_outlined,
             tooltip: 'Grupos',
             variant: NeoIconButtonVariant.ghost,
-            onPressed: _abrirGrupos,
+            onPressed: estado.cambiandoModo ? null : _abrirGrupos,
           ),
           NeoIconButton(
             icon: Icons.copy_all_outlined,
             tooltip: 'Copiar desde otro mes',
             variant: NeoIconButtonVariant.ghost,
-            onPressed: estado.copiando ? null : _copiarMes,
+            onPressed: estado.copiando || estado.cambiandoModo
+                ? null
+                : _copiarMes,
           ),
           const MenuLateralButton(),
           const SizedBox(width: AppSpacing.xs),
@@ -116,7 +121,10 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
                 icon: Icons.chevron_left,
                 tooltip: 'Mes anterior',
                 variant: NeoIconButtonVariant.ghost,
-                onPressed: estado.hayCambios || estado.enviandoLote
+                onPressed:
+                    estado.hayCambios ||
+                        estado.enviandoLote ||
+                        estado.cambiandoModo
                     ? null
                     : () => _cambiarMes(-1),
               ),
@@ -125,7 +133,10 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
                 icon: Icons.chevron_right,
                 tooltip: 'Mes siguiente',
                 variant: NeoIconButtonVariant.ghost,
-                onPressed: estado.hayCambios || estado.enviandoLote
+                onPressed:
+                    estado.hayCambios ||
+                        estado.enviandoLote ||
+                        estado.cambiandoModo
                     ? null
                     : () => _cambiarMes(1),
               ),
@@ -133,7 +144,10 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
           ),
         ),
       ),
-      body: _cuerpo(estado),
+      body: AbsorbPointer(
+        absorbing: estado.cambiandoModo,
+        child: _cuerpo(estado),
+      ),
     );
   }
 
@@ -191,7 +205,18 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
               ),
             ),
           if (plan.avisos.isNotEmpty) _Avisos(avisos: plan.avisos),
-          _Resumen(plan: plan, onEditarIngreso: _editarIngreso),
+          _Resumen(
+            plan: plan,
+            onEditarIngreso: _editarIngreso,
+            onCambiarModo:
+                estado.hayCambios ||
+                    estado.enviandoLote ||
+                    estado.copiando ||
+                    estado.cambiandoModo
+                ? null
+                : _cambiarModo,
+          ),
+          if (estado.cambiandoModo) const LinearProgressIndicator(),
           const SizedBox(height: AppSpacing.lg),
           DistribucionPlanificadaCard(
             key: ValueKey<String>(plan.mes),
@@ -426,6 +451,21 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
     }
   }
 
+  Future<void> _cambiarModo(bool usarSaldo) async {
+    final failure = await ref
+        .read(planMensualProvider.notifier)
+        .actualizarModo(
+          usarSaldo ? ModoPlan.saldoActual : ModoPlan.ingresoReferencia,
+        );
+    if (failure != null && mounted) {
+      NeoSnackbar.show(
+        context,
+        failureMessage(failure),
+        tone: NeoSnackbarTone.danger,
+      );
+    }
+  }
+
   Future<void> _nuevaPartida() async {
     final bool? creada = await PartidaFormDialog.show(
       context,
@@ -639,10 +679,15 @@ class _SeparadorGrupos extends StatelessWidget {
 }
 
 class _Resumen extends StatelessWidget {
-  const _Resumen({required this.plan, required this.onEditarIngreso});
+  const _Resumen({
+    required this.plan,
+    required this.onEditarIngreso,
+    this.onCambiarModo,
+  });
 
   final PlanMensual plan;
   final VoidCallback onEditarIngreso;
+  final ValueChanged<bool>? onCambiarModo;
 
   @override
   Widget build(BuildContext context) {
@@ -653,7 +698,10 @@ class _Resumen extends StatelessWidget {
       displayColor: colors.ink,
     );
     final ResumenCalculado resumen = plan.calculo.resumen;
-    final Decimal? ingreso = plan.ingresoReferencia;
+    final bool usaSaldo = plan.modo == ModoPlan.saldoActual;
+    final Decimal? ingreso = usaSaldo
+        ? plan.saldoActual
+        : plan.ingresoReferencia;
     final Decimal? remanente = resumen.remanenteLibre;
     final Decimal? margen = resumen.margenSeguridadPct;
     final bool excede = resumen.excedeIngreso && ingreso != null;
@@ -675,12 +723,22 @@ class _Resumen extends StatelessWidget {
               const Expanded(child: NeoSectionHeader(title: 'Resumen')),
               if (resumen.excedeIngreso)
                 NeoBadge(
-                  label: 'Excede el ingreso',
+                  label: usaSaldo ? 'Saldo insuficiente' : 'Excede el ingreso',
                   color: colors.danger,
                   textColor: colors.onDanger,
                   compact: true,
                 ),
             ],
+          ),
+          Material(
+            type: MaterialType.transparency,
+            child: SwitchListTile.adaptive(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Usar saldo actual'),
+              subtitle: Text(modoPlanLabel(plan.modo)),
+              value: usaSaldo,
+              onChanged: onCambiarModo,
+            ),
           ),
           const SizedBox(height: AppSpacing.sm),
           Row(
@@ -690,7 +748,10 @@ class _Resumen extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    Text('INGRESO DE REFERENCIA', style: etiqueta),
+                    Text(
+                      usaSaldo ? 'SALDO ACTUAL' : 'INGRESO DE REFERENCIA',
+                      style: etiqueta,
+                    ),
                     const SizedBox(height: 2),
                     Text(
                       ingreso == null
@@ -702,25 +763,30 @@ class _Resumen extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'El monto que planeas recibir este mes.',
+                      usaSaldo
+                          ? 'Saldo de la cuenta al consultar el plan.'
+                          : 'El monto que planeas recibir este mes.',
                       style: textTheme.bodySmall?.copyWith(color: colors.muted),
                     ),
                   ],
                 ),
               ),
-              NeoIconButton(
-                icon: Icons.edit_outlined,
-                tooltip: 'Editar ingreso de referencia',
-                variant: NeoIconButtonVariant.ghost,
-                onPressed: onEditarIngreso,
-              ),
+              if (!usaSaldo)
+                NeoIconButton(
+                  icon: Icons.edit_outlined,
+                  tooltip: 'Editar ingreso de referencia',
+                  variant: NeoIconButtonVariant.ghost,
+                  onPressed: onEditarIngreso,
+                ),
             ],
           ),
           if (excede) ...<Widget>[
             const SizedBox(height: AppSpacing.xs),
             Text(
-              'El plan supera tu ingreso por '
-              '${Money.formatClp(resumen.planificadoTotal - ingreso)}.',
+              usaSaldo
+                  ? 'Faltan ${Money.formatClp(remanente!.abs())} para cubrir lo pendiente.'
+                  : 'El plan supera tu ingreso por '
+                        '${Money.formatClp(resumen.planificadoTotal - ingreso)}.',
               style: textTheme.bodySmall?.copyWith(
                 color: colors.danger,
                 fontWeight: FontWeight.w700,
@@ -743,7 +809,9 @@ class _Resumen extends StatelessWidget {
                 child: _Metrica(
                   label: 'Libre',
                   value: remanente == null ? '—' : Money.formatClp(remanente),
-                  helper: 'Lo que aún no ocupas',
+                  helper: usaSaldo
+                      ? 'Saldo tras reservar lo pendiente'
+                      : 'Lo que aún no ocupas',
                   valueColor: remanente != null && remanente < Decimal.zero
                       ? colors.negativeText
                       : null,
@@ -754,7 +822,9 @@ class _Resumen extends StatelessWidget {
                 child: _Metrica(
                   label: 'Margen',
                   value: margen == null ? '—' : '$margen %',
-                  helper: 'Porcentaje libre del ingreso de referencia',
+                  helper: usaSaldo
+                      ? 'Porcentaje libre del saldo actual'
+                      : 'Porcentaje libre del ingreso de referencia',
                   valueColor: margen != null && margen < Decimal.zero
                       ? colors.negativeText
                       : null,

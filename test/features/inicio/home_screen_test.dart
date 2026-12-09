@@ -257,6 +257,28 @@ void main() {
     },
   );
 
+  testWidgets('muestra el libre y modo del mes y abre Planificación', (
+    tester,
+  ) async {
+    adapter.handler = inicio(
+      plan: () => planResumenResponse(
+        existe: true,
+        modo: 'SALDO_ACTUAL',
+        saldoActual: 470000,
+        libre: 400000,
+      ),
+    );
+    await abrirInicio(tester);
+    expect(find.text('Saldo actual'), findsOneWidget);
+    expect(find.text(r'$400.000 libres'), findsOneWidget);
+    final acceso = find.text('Ver planificación');
+    await tester.ensureVisible(acceso);
+    await tester.pumpAndSettle();
+    await tester.tap(acceso);
+    await tester.pumpAndSettle();
+    expect(find.text('Usar saldo actual'), findsOneWidget);
+  });
+
   testWidgets('muestra saludo, saldo, resumen y cinco recientes', (
     WidgetTester tester,
   ) async {

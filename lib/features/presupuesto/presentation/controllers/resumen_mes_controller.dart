@@ -11,7 +11,7 @@ import '../../domain/plan_mensual.dart';
 /// `planMensualProvider`: ese estado pertenece al arrastre de montos del plan y
 /// no debe compartirse con una vista de resumen.
 final FutureProvider<PlanMensual> resumenMesProvider =
-    FutureProvider<PlanMensual>((Ref ref) {
+    FutureProvider.autoDispose<PlanMensual>((Ref ref) {
       ref.watch(authSessionProvider);
       final String mes = BusinessMonth.fromInstant(DateTime.now()).toString();
       return ref.watch(planMensualRepositoryProvider).obtener(mes);

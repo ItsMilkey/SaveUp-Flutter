@@ -113,6 +113,15 @@ class DioPlanMensualRepository implements PlanMensualRepository {
   }
 
   @override
+  Future<PlanMensual> actualizarModo(String mes, ModoPlan modo) async {
+    final body = await readObject(
+      () =>
+          client.put<dynamic>('/planes/$mes/modo', data: {'modo': modo.codigo}),
+    );
+    return parseJson(() => PlanMensualDto.fromJson(body));
+  }
+
+  @override
   Future<PlanMensual> crearPartida(
     String mes, {
     required String nombre,

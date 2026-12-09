@@ -11,6 +11,7 @@ import '../../data/dio_plan_mensual_repository.dart';
 import '../../domain/plan_calculo.dart';
 import '../../domain/plan_mensual.dart';
 import '../../domain/services/calculadora_plan_dart.dart';
+import 'resumen_mes_controller.dart';
 
 /// Estado del plan mensual: verdad del servidor + vista local provisional.
 class PlanMensualState {
@@ -24,6 +25,7 @@ class PlanMensualState {
     this.errorLote,
     this.incluirReferencias = false,
     this.copiando = false,
+    this.cambiandoModo = false,
   });
 
   final String mes;
@@ -46,6 +48,7 @@ class PlanMensualState {
 
   /// `true` mientras corre la copia de un mes.
   final bool copiando;
+  final bool cambiandoModo;
 
   bool get hayCambios => cambiosPendientes.isNotEmpty;
 
@@ -61,6 +64,7 @@ class PlanMensualState {
     bool limpiarErrorLote = false,
     bool? incluirReferencias,
     bool? copiando,
+    bool? cambiandoModo,
   }) {
     return PlanMensualState(
       mes: mes ?? this.mes,
@@ -72,15 +76,15 @@ class PlanMensualState {
       errorLote: limpiarErrorLote ? null : (errorLote ?? this.errorLote),
       incluirReferencias: incluirReferencias ?? this.incluirReferencias,
       copiando: copiando ?? this.copiando,
+      cambiandoModo: cambiandoModo ?? this.cambiandoModo,
     );
   }
 }
 
 final NotifierProvider<PlanMensualController, PlanMensualState>
-planMensualProvider =
-    NotifierProvider<PlanMensualController, PlanMensualState>(
-      PlanMensualController.new,
-    );
+planMensualProvider = NotifierProvider<PlanMensualController, PlanMensualState>(
+  PlanMensualController.new,
+);
 
 /// Controlador del plan: recálculo local sin red durante el drag y lote
 /// atómico (`PATCH /planes/{mes}/montos`) al soltar.
@@ -102,12 +106,14 @@ class PlanMensualController extends Notifier<PlanMensualState> {
   /// Carga el plan del mes (calendario de negocio `yyyy-MM`).
   Future<void> cargar(String mes, {bool? incluirReferencias}) async {
     // No descartar una vista local ni cambiar el destino de una cola pendiente.
-    if (_enviando || _colaEnvio.isNotEmpty || state.hayCambios) {
+    if (_enviando ||
+        _colaEnvio.isNotEmpty ||
+        state.hayCambios ||
+        state.cambiandoModo) {
       return;
     }
     final int version = ++_versionCarga;
-    final bool referencias =
-        incluirReferencias ?? state.incluirReferencias;
+    final bool referencias = incluirReferencias ?? state.incluirReferencias;
     state = PlanMensualState(
       mes: mes,
       cargando: true,
@@ -168,6 +174,7 @@ class PlanMensualController extends Notifier<PlanMensualState> {
       if (_esSolicitudActual(mes, version)) cargar(mes),
       ref.read(movimientosProvider.notifier).refrescar(),
     ]);
+    ref.invalidate(resumenMesProvider);
     return null;
   }
 
@@ -217,10 +224,13 @@ class PlanMensualController extends Notifier<PlanMensualState> {
       mes: previo.mes,
       existe: previo.existe,
       ingresoReferencia: monto,
+      modo: previo.modo,
+      saldoActual: previo.saldoActual,
       calculo: _calculadora.recalcularMontos(
         base: previo.calculo,
         nuevosMontos: const <int, Decimal>{},
         ingresoReferencia: monto,
+        saldoActual: previo.saldoActual,
       ),
       partidas: previo.partidas,
       grupos: previo.grupos,
@@ -242,6 +252,35 @@ class PlanMensualController extends Notifier<PlanMensualState> {
       }
       state = state.copyWith(plan: previo);
       return failure;
+    }
+  }
+
+  Future<AppFailure?> actualizarModo(ModoPlan modo) async {
+    final String mes = state.mes;
+    final int version = _versionCarga;
+    if (state.plan == null ||
+        state.plan?.modo == modo ||
+        state.hayCambios ||
+        state.enviandoLote ||
+        state.cambiandoModo ||
+        state.copiando) {
+      return null;
+    }
+    state = state.copyWith(cambiandoModo: true);
+    try {
+      final repo = ref.read(planMensualRepositoryProvider);
+      final actualizado = await repo.actualizarModo(mes, modo);
+      ref.invalidate(resumenMesProvider);
+      if (_esSolicitudActual(mes, version)) {
+        state = state.copyWith(plan: actualizado);
+      }
+      return null;
+    } on AppFailure catch (failure) {
+      return failure;
+    } finally {
+      if (_esSolicitudActual(mes, version)) {
+        state = state.copyWith(cambiandoModo: false);
+      }
     }
   }
 
@@ -320,10 +359,7 @@ class PlanMensualController extends Notifier<PlanMensualState> {
     final String mes = state.mes;
     final int version = _versionCarga;
     try {
-      await ref.read(planMensualRepositoryProvider).eliminarPartida(
-        mes,
-        id,
-      );
+      await ref.read(planMensualRepositoryProvider).eliminarPartida(mes, id);
       if (!_esSolicitudActual(mes, version)) {
         return null;
       }
@@ -370,6 +406,7 @@ class PlanMensualController extends Notifier<PlanMensualState> {
       base: plan.calculo,
       nuevosMontos: buffer,
       ingresoReferencia: plan.ingresoReferencia,
+      saldoActual: plan.saldoActual,
     );
     state = state.copyWith(
       plan: plan.conCalculo(recalculado),
@@ -416,13 +453,10 @@ class PlanMensualController extends Notifier<PlanMensualState> {
 
         final PlanMensual planServidor = await ref
             .read(planMensualRepositoryProvider)
-            .actualizarMontos(
-              mesEnvio,
-              <CambioMonto>[
-                for (final MapEntry<int, Decimal> e in lote)
-                  CambioMonto(partidaId: e.key, monto: e.value),
-              ],
-            );
+            .actualizarMontos(mesEnvio, <CambioMonto>[
+              for (final MapEntry<int, Decimal> e in lote)
+                CambioMonto(partidaId: e.key, monto: e.value),
+            ]);
 
         // Limpia solo lo enviado que no cambió después; un nuevo arrastre del
         // mismo partidaId durante el vuelo se conserva para el próximo lote.
@@ -435,7 +469,8 @@ class PlanMensualController extends Notifier<PlanMensualState> {
           continue;
         }
         final Map<int, Decimal> buffer = <int, Decimal>{
-          for (final MapEntry<int, Decimal> e in state.cambiosPendientes.entries)
+          for (final MapEntry<int, Decimal> e
+              in state.cambiosPendientes.entries)
             if (e.value != enviados[e.key]) e.key: e.value,
         };
 
@@ -448,6 +483,7 @@ class PlanMensualController extends Notifier<PlanMensualState> {
               base: plan.calculo,
               nuevosMontos: buffer,
               ingresoReferencia: plan.ingresoReferencia,
+              saldoActual: plan.saldoActual,
             ),
           );
         }

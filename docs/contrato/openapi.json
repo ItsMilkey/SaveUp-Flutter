@@ -521,6 +521,106 @@
         } ]
       }
     },
+    "/api/v1/planes/{mes}/modo" : {
+      "put" : {
+        "tags" : [ "Planes" ],
+        "summary" : "Cambia la base de cálculo del plan",
+        "operationId" : "actualizarModoPlan",
+        "parameters" : [ {
+          "name" : "mes",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ModoPlanDTO"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PlanMensualResponseDTO"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Solicitud inválida. Revisa el cuerpo y los parámetros.",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemaHttp"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "No autenticado o token inválido/expirado.",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemaHttp"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "No tienes permisos para acceder al recurso.",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemaHttp"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Recurso no encontrado.",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemaHttp"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "Conflicto con una regla de negocio.",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemaHttp"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Error interno. Usa idError para reportarlo.",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemaHttp"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ]
+      }
+    },
     "/api/v1/planes/{mes}/ingreso-referencia" : {
       "put" : {
         "tags" : [ "Planes" ],
@@ -9249,7 +9349,7 @@
         "description" : "Partida del plan y su gasto real del mes."
       },
       "PlanMensualResponseDTO" : {
-        "required" : [ "avisos", "existe", "grupos", "mes", "partidas", "porCategoria", "repartoPorTipo", "resumen" ],
+        "required" : [ "avisos", "existe", "grupos", "mes", "modo", "partidas", "porCategoria", "repartoPorTipo", "resumen" ],
         "type" : "object",
         "properties" : {
           "mes" : {
@@ -9263,6 +9363,15 @@
           "ingresoReferencia" : {
             "type" : "number",
             "description" : "Ingreso de referencia del mes; null si no se definió."
+          },
+          "modo" : {
+            "type" : "string",
+            "description" : "Base de cálculo que eligió el usuario para el mes.",
+            "enum" : [ "INGRESO_REFERENCIA", "SALDO_ACTUAL" ]
+          },
+          "saldoActual" : {
+            "type" : "number",
+            "description" : "Saldo total de la cuenta en el modo SALDO_ACTUAL; null en el modo manual."
           },
           "resumen" : {
             "$ref" : "#/components/schemas/ResumenPlanDTO"
@@ -9364,15 +9473,15 @@
           },
           "remanenteLibre" : {
             "type" : "number",
-            "description" : "ingresoReferencia − planificadoTotal; null si no hay ingreso."
+            "description" : "Ingreso manual menos el total planificado, o saldo actual menos los montos pendientes."
           },
           "margenSeguridadPct" : {
             "type" : "number",
-            "description" : "Porcentaje del ingreso que queda libre; null sin ingreso o si es 0."
+            "description" : "Porcentaje libre de la base activa; null si la base no está definida o no es positiva."
           },
           "excedeIngreso" : {
             "type" : "boolean",
-            "description" : "Indica si el plan supera el ingreso de referencia (informativo)."
+            "description" : "Indica si el monto libre del modo activo es negativo (informativo)."
           },
           "ingresoReal" : {
             "type" : "number",
@@ -9418,6 +9527,16 @@
           }
         },
         "description" : "Gasto del mes que quedó fuera de las partidas, con su motivo."
+      },
+      "ModoPlanDTO" : {
+        "required" : [ "modo" ],
+        "type" : "object",
+        "properties" : {
+          "modo" : {
+            "type" : "string",
+            "enum" : [ "INGRESO_REFERENCIA", "SALDO_ACTUAL" ]
+          }
+        }
       },
       "IngresoReferenciaDTO" : {
         "type" : "object",

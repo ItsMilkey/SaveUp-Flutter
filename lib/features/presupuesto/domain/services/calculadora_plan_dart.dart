@@ -269,6 +269,7 @@ class CalculadoraPlanDart {
     required PlanCalculado base,
     required Map<int, Decimal> nuevosMontos,
     Decimal? ingresoReferencia,
+    Decimal? saldoActual,
   }) {
     final List<PartidaResultado> partidas = <PartidaResultado>[
       for (final PartidaResultado partida in base.partidas)
@@ -314,19 +315,28 @@ class CalculadoraPlanDart {
         ),
     ];
 
-    final Decimal? remanenteLibre = ingresoReferencia == null
+    final Decimal? referencia = saldoActual ?? ingresoReferencia;
+    final Decimal reservado = saldoActual == null
+        ? planificadoTotal
+        : partidas.fold(
+            Decimal.zero,
+            (total, partida) =>
+                total +
+                (partida.diferencia > Decimal.zero
+                    ? partida.diferencia
+                    : Decimal.zero),
+          );
+    final Decimal? remanenteLibre = referencia == null
         ? null
-        : _dinero(ingresoReferencia - planificadoTotal);
-    final Decimal? margen = ingresoReferencia == null ||
-            ingresoReferencia == Decimal.zero
+        : _dinero(referencia - reservado);
+    final Decimal? margen = referencia == null || referencia <= Decimal.zero
         ? null
-        : _porcentajeHalfUp(remanenteLibre!, ingresoReferencia);
+        : _porcentajeHalfUp(remanenteLibre!, referencia);
     final ResumenCalculado resumen = ResumenCalculado(
       planificadoTotal: planificadoTotal,
       remanenteLibre: remanenteLibre,
       margenSeguridadPct: margen,
-      excedeIngreso:
-          ingresoReferencia != null && planificadoTotal > ingresoReferencia,
+      excedeIngreso: remanenteLibre != null && remanenteLibre < Decimal.zero,
       ingresoReal: base.resumen.ingresoReal,
       gastoRealTotal: base.resumen.gastoRealTotal,
       disponibleReal: base.resumen.disponibleReal,
@@ -344,10 +354,7 @@ class CalculadoraPlanDart {
     );
   }
 
-  PartidaResultado _partidaConMonto(
-    PartidaResultado partida,
-    Decimal monto,
-  ) {
+  PartidaResultado _partidaConMonto(PartidaResultado partida, Decimal monto) {
     return PartidaResultado(
       id: partida.id,
       nombre: partida.nombre,
@@ -465,10 +472,7 @@ class CalculadoraPlanDart {
     );
   }
 
-  PartidaResultado _resultadoPartida(
-    PartidaCalculo partida,
-    Decimal real,
-  ) {
+  PartidaResultado _resultadoPartida(PartidaCalculo partida, Decimal real) {
     final Decimal planificado = _dinero(partida.montoPlanificado);
     return PartidaResultado(
       id: partida.id,
@@ -619,7 +623,8 @@ class CalculadoraPlanDart {
     if (planificado == Decimal.zero) {
       return null;
     }
-    final BigInt truncado = (_centavos(real) * _diezMil) ~/ _centavos(planificado);
+    final BigInt truncado =
+        (_centavos(real) * _diezMil) ~/ _centavos(planificado);
     return Decimal.fromBigInt(truncado).shift(-2);
   }
 

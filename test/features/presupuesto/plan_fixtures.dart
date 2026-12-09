@@ -111,6 +111,8 @@ class FakePlanMensualRepository implements PlanMensualRepository {
       <(String destino, String origen)>[];
   final List<(String mes, Decimal? monto)> ingresos =
       <(String mes, Decimal? monto)>[];
+  final List<(String, ModoPlan)> modos = [];
+  Decimal saldo = Decimal.zero;
   final List<Map<String, Object?>> partidasCreadas = <Map<String, Object?>>[];
   final List<Map<String, Object?>> partidasEditadas = <Map<String, Object?>>[];
   final List<(String mes, int id)> partidasEliminadas =
@@ -239,6 +241,29 @@ class FakePlanMensualRepository implements PlanMensualRepository {
       throw errorGrupos!;
     }
     grupos.removeWhere((GrupoPlan g) => g.id == id);
+  }
+
+  @override
+  Future<PlanMensual> actualizarModo(String mes, ModoPlan modo) async {
+    modos.add((mes, modo));
+    final Decimal? saldoActual = modo == ModoPlan.saldoActual ? saldo : null;
+    plan = PlanMensual(
+      mes: plan.mes,
+      existe: true,
+      ingresoReferencia: plan.ingresoReferencia,
+      modo: modo,
+      saldoActual: saldoActual,
+      calculo: _calculadora.recalcularMontos(
+        base: plan.calculo,
+        nuevosMontos: const {},
+        ingresoReferencia: plan.ingresoReferencia,
+        saldoActual: saldoActual,
+      ),
+      partidas: plan.partidas,
+      grupos: plan.grupos,
+      avisos: plan.avisos,
+    );
+    return plan;
   }
 
   @override

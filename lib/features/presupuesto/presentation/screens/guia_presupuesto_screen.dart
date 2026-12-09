@@ -103,9 +103,12 @@ class _DetalleGuia extends StatelessWidget {
                 const Divider(),
                 Text('Ahorro', style: text.titleSmall),
                 Text('Guía ${guia.ahorro} %'),
-                if (plan.calculo.resumen.margenSeguridadPct
-                    case final Decimal margen)
-                  Text('Margen libre: $margen % del ingreso de referencia'),
+                if (plan.modo == ModoPlan.ingresoReferencia &&
+                    plan.calculo.resumen.margenSeguridadPct != null)
+                  Text(
+                    'Margen libre: ${plan.calculo.resumen.margenSeguridadPct} % '
+                    'del ingreso de referencia',
+                  ),
                 const Text(
                   'El margen libre puede destinarse al ahorro. '
                   'El ahorro se registra al hacer un abono a una meta.',

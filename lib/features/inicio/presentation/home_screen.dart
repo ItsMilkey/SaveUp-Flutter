@@ -18,6 +18,7 @@ import '../../presupuesto/domain/plan_mensual.dart';
 import '../../presupuesto/presentation/controllers/resumen_mes_controller.dart';
 import 'widgets/home_panel_frame.dart';
 import 'widgets/movimientos_recientes.dart';
+import 'widgets/resumen_planificacion_card.dart';
 import 'widgets/saludo_inicio.dart';
 import 'widgets/tarjeta_saldo_total.dart';
 import 'widgets/tarjetas_resumen.dart';
@@ -93,10 +94,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         toolbarHeight: 64,
         backgroundColor: colors.dashboardHeader,
         scrolledUnderElevation: 0,
-        actions: const <Widget>[
-          ActividadBellButton(),
-          MenuLateralButton(),
-        ],
+        actions: const <Widget>[ActividadBellButton(), MenuLateralButton()],
       ),
       body: RefreshIndicator(
         onRefresh: _refrescar,
@@ -122,9 +120,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: <Widget>[
-                        SaludoInicio(
-                          fontSize: lerpDouble(14, 22, expanded)!,
-                        ),
+                        SaludoInicio(fontSize: lerpDouble(14, 22, expanded)!),
                         const SizedBox(height: AppSpacing.sm),
                         TarjetaSaldoTotal(
                           estado: estado,
@@ -150,11 +146,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: <Widget>[
                       const Padding(
-                        padding: EdgeInsets.symmetric(horizontal: AppSpacing.md),
+                        padding: EdgeInsets.symmetric(
+                          horizontal: AppSpacing.md,
+                        ),
                         child: TarjetasResumen(),
                       ),
                       const SizedBox(height: AppSpacing.lg),
                       MovimientosRecientes(estado: estado),
+                      const SizedBox(height: AppSpacing.lg),
+                      const ResumenPlanificacionCard(),
                     ],
                   ),
                 ),
@@ -163,14 +163,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             SliverLayoutBuilder(
               builder: (BuildContext context, SliverConstraints constraints) {
                 // Los estados con poco contenido también permiten plegar el saldo.
-                final double minimumScroll = reduceMotion ? 0 : _collapseDistance;
+                final double minimumScroll = reduceMotion
+                    ? 0
+                    : _collapseDistance;
                 // El último movimiento puede desplazarse por encima de ambos
                 // controles, aunque el listado se pinte por debajo de ellos.
-                final double controlsInset = MediaQuery.paddingOf(context).bottom;
-                final double remaining = (
-                  constraints.viewportMainAxisExtent + minimumScroll -
-                  constraints.precedingScrollExtent
-                ).clamp(controlsInset, double.infinity);
+                final double controlsInset = MediaQuery.paddingOf(context)
+                    .bottom;
+                final double remaining =
+                    (constraints.viewportMainAxisExtent +
+                            minimumScroll -
+                            constraints.precedingScrollExtent)
+                        .clamp(controlsInset, double.infinity);
                 return SliverToBoxAdapter(
                   child: HomePanelFrame(child: SizedBox(height: remaining)),
                 );

@@ -299,6 +299,54 @@ void main() {
     expect(find.text('—'), findsOneWidget);
   });
 
+  testWidgets('el selector conserva la partida y recupera el ingreso manual', (
+    tester,
+  ) async {
+    final repo = FakePlanMensualRepository(
+      plan: planDePrueba(
+        ingresoReferencia: d('600000'),
+        partidas: [
+          PartidaSpec(
+            id: 1,
+            nombre: 'Supermercado',
+            categoriaId: 2,
+            codigo: 'ALIMENTACION_BASE',
+            tipo: TipoPresupuesto.necesidad,
+            monto: d('100000'),
+          ),
+        ],
+        movimientos: [
+          MovimientoCalculo(
+            monto: d('-30000'),
+            tipo: TipoMovimientoPlan.gastoGeneral,
+            partidaId: 1,
+          ),
+        ],
+      ),
+    )..saldo = d('470000');
+    await montar(tester, repo);
+    final selector = find.widgetWithText(SwitchListTile, 'Usar saldo actual');
+    expect(tester.widget<SwitchListTile>(selector).value, isFalse);
+    expect(find.text(r'$500.000'), findsOneWidget);
+
+    await tester.tap(selector);
+    await tester.pumpAndSettle();
+    expect(tester.widget<SwitchListTile>(selector).value, isTrue);
+    expect(find.text(r'$400.000'), findsOneWidget);
+    expect(repo.plan.partidas.single.real, d('30000'));
+    expect(repo.plan.partidas.single.montoPlanificado, d('100000'));
+
+    await tester.tap(selector);
+    await tester.pumpAndSettle();
+    expect(tester.widget<SwitchListTile>(selector).value, isFalse);
+    expect(find.text(r'$600.000'), findsOneWidget);
+    expect(find.text(r'$500.000'), findsOneWidget);
+    expect(
+      repo.modos.map((solicitud) => solicitud.$2),
+      ModoPlan.values.reversed,
+    );
+  });
+
   testWidgets('la torta agrega categorías y actualiza el detalle con el plan', (
     tester,
   ) async {

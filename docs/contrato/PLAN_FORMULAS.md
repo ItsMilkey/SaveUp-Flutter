@@ -70,6 +70,22 @@ al leer y no se persiste.
 ingreso real: el plan es una decisión previa y el ingreso real solo alimenta
 `ingresoReal` y `disponibleReal`.
 
+### Modo saldo actual
+
+Las fórmulas anteriores describen `INGRESO_REFERENCIA`. En `SALDO_ACTUAL`,
+el saldo es el total de la cuenta que usa `GET /saldos/me`. Se lee al consultar
+el plan, incluso cuando el mes seleccionado es anterior al mes en curso.
+Cada partida reserva como máximo su monto pendiente `max(planificado − real, 0)`.
+
+- `remanenteLibre` = saldo actual − Σ montos pendientes.
+- `margenSeguridadPct` = remanente libre ÷ saldo actual × 100, con HALF_UP a 2
+  decimales. Es nulo si el saldo es cero o negativo.
+- `excedeIngreso` es verdadero si el remanente libre es negativo.
+
+Un pago imputado puede disminuir el saldo y la reserva en la misma cantidad.
+Un gasto sin imputar disminuye solo el saldo. Los montos planificados, el
+gasto real, la imputación y la guía conservan sus reglas.
+
 ## 5. Por partida
 
 Para cada partida del plan, en el orden recibido:

@@ -248,6 +248,10 @@ Un `codigo` desconocido cae en una falla genérica conservando status y `detail`
   en la suite de tests. Al soltar el slider: `PATCH /planes/{mes}/montos` y el estado local se
   reemplaza por el plan que devuelve el servidor. Tope del slider:
   `monto actual + max(remanenteLibre, 0)`; sobreasignar es válido con aviso informativo.
+  Cada mes conserva un solo plan y su modo. El interruptor «Usar saldo actual» persiste
+  la elección sin editar el ingreso de referencia manual, las partidas ni los movimientos.
+  En ese modo el recálculo local usa el saldo recibido y reserva únicamente la diferencia
+  positiva de cada partida. El ingreso manual sigue siendo la base de la guía.
 - **D7 — Pago desde la partida.** La tarjeta de una partida general del mes actual ofrece
   **Pagar**: registra un `GASTO_GENERAL` con `partidaId` (`POST /movimientos`, contrato ya
   existente) y recarga el plan. El monto se precarga con `planificado − real` y es editable
@@ -337,6 +341,8 @@ Un `codigo` desconocido cae en una falla genérica conservando status y `detail`
   total centrados con chips de entradas y gastos del mes. El saludo y el monto se compactan al
   desplazar Inicio. Una tarjeta principal agrupa el resumen de dos columnas y los recientes
   con «Ver todos». Su superficie ocupa todo el ancho hasta la navegación.
+  Una tarjeta debajo muestra el monto libre y el modo de la planificación del mes,
+  con acceso directo a Planificación.
   `/movimientos` (dentro del shell, con volver) concentra el balance con el porcentaje bajo
   la barra, los selectores de categoría y fecha y la lista paginada. «Nuevo» queda sobre la
   navegación sin ocupar el área de scroll. Los agregados son **mensuales**: ingresos y balance salen de

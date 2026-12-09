@@ -50,10 +50,7 @@ CategoriaResultado categoriaResultado(
   );
 }
 
-RepartoTipoResultado tipoResultado(
-  TipoPresupuesto tipo,
-  String real,
-) {
+RepartoTipoResultado tipoResultado(TipoPresupuesto tipo, String real) {
   return RepartoTipoResultado(
     tipo: tipo,
     planificado: Decimal.zero,
@@ -161,10 +158,7 @@ class FakePlanAnaliticaRepository implements PlanMensualRepository {
   }
 
   @override
-  Future<PlanMensual> actualizarMontos(
-    String mes,
-    List<CambioMonto> cambios,
-  ) {
+  Future<PlanMensual> actualizarMontos(String mes, List<CambioMonto> cambios) {
     throw UnimplementedError();
   }
 
@@ -192,6 +186,10 @@ class FakePlanAnaliticaRepository implements PlanMensualRepository {
   Future<void> eliminarGrupo(int id) {
     throw UnimplementedError();
   }
+
+  @override
+  Future<PlanMensual> actualizarModo(String mes, ModoPlan modo) =>
+      throw UnimplementedError();
 
   @override
   Future<PlanMensual> actualizarIngreso(String mes, Decimal? monto) {
@@ -229,10 +227,8 @@ class FakePlanAnaliticaRepository implements PlanMensualRepository {
 }
 
 class FakeCategoriasAnaliticaRepository implements CategoriasRepository {
-  FakeCategoriasAnaliticaRepository({
-    List<Categoria>? categorias,
-    this.error,
-  }) : categorias = categorias ?? const <Categoria>[];
+  FakeCategoriasAnaliticaRepository({List<Categoria>? categorias, this.error})
+    : categorias = categorias ?? const <Categoria>[];
 
   List<Categoria> categorias;
   AppFailure? error;

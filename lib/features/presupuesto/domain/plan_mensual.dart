@@ -94,12 +94,23 @@ class AvisoPlan {
   final String? mensaje;
 }
 
+enum ModoPlan {
+  ingresoReferencia('INGRESO_REFERENCIA'),
+  saldoActual('SALDO_ACTUAL');
+
+  const ModoPlan(this.codigo);
+
+  final String codigo;
+}
+
 /// Plan del mes con el cálculo completo y la metadata de presentación.
 class PlanMensual {
   const PlanMensual({
     required this.mes,
     required this.existe,
     required this.ingresoReferencia,
+    this.modo = ModoPlan.ingresoReferencia,
+    this.saldoActual,
     required this.calculo,
     required this.partidas,
     required this.grupos,
@@ -109,6 +120,8 @@ class PlanMensual {
   final String mes;
   final bool existe;
   final Decimal? ingresoReferencia;
+  final ModoPlan modo;
+  final Decimal? saldoActual;
 
   /// Resultado del motor (servidor o recálculo local provisional).
   final PlanCalculado calculo;
@@ -135,6 +148,8 @@ class PlanMensual {
       mes: mes,
       existe: existe,
       ingresoReferencia: ingresoReferencia,
+      modo: modo,
+      saldoActual: saldoActual,
       calculo: nuevoCalculo,
       partidas: <PartidaPlan>[
         for (final PartidaPlan partida in partidas)
@@ -150,6 +165,8 @@ class PlanMensual {
       mes: mes,
       existe: existe,
       ingresoReferencia: ingresoReferencia,
+      modo: modo,
+      saldoActual: saldoActual,
       calculo: calculo,
       partidas: nuevas,
       grupos: grupos,
@@ -182,7 +199,11 @@ class CambioMonto {
 
 /// Grupo de partidas del plan (`GrupoPlanDTO`).
 class GrupoPlan {
-  const GrupoPlan({required this.id, required this.nombre, required this.orden});
+  const GrupoPlan({
+    required this.id,
+    required this.nombre,
+    required this.orden,
+  });
 
   final int id;
   final String nombre;
@@ -192,16 +213,10 @@ class GrupoPlan {
 /// Contrato de datos del plan mensual (F6a; el resto del CRUD llega después).
 abstract interface class PlanMensualRepository {
   /// `GET /planes/{mes}`.
-  Future<PlanMensual> obtener(
-    String mes, {
-    bool incluirReferencias = false,
-  });
+  Future<PlanMensual> obtener(String mes, {bool incluirReferencias = false});
 
   /// `PATCH /planes/{mes}/montos` (lote atómico de 1 a 100).
-  Future<PlanMensual> actualizarMontos(
-    String mes,
-    List<CambioMonto> cambios,
-  );
+  Future<PlanMensual> actualizarMontos(String mes, List<CambioMonto> cambios);
 
   /// `POST /planes/{mes}/copiar-desde/{mesOrigen}` (200 con avisos).
   Future<PlanMensual> copiarDesde(String mes, String mesOrigen);
@@ -220,6 +235,8 @@ abstract interface class PlanMensualRepository {
 
   /// `PUT /planes/{mes}/ingreso-referencia` (`null` lo quita).
   Future<PlanMensual> actualizarIngreso(String mes, Decimal? monto);
+
+  Future<PlanMensual> actualizarModo(String mes, ModoPlan modo);
 
   /// `POST /planes/{mes}/partidas`.
   Future<PlanMensual> crearPartida(

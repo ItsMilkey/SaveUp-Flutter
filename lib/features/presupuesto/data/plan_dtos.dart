@@ -47,12 +47,21 @@ class PlanMensualDto {
     final String mes = _string(json, 'mes');
     final bool existe = json['existe'] == true;
     final Decimal? ingresoReferencia = _moneyOpt(json, 'ingresoReferencia');
+    final ModoPlan modo = switch (json['modo']) {
+      null || 'INGRESO_REFERENCIA' => ModoPlan.ingresoReferencia,
+      'SALDO_ACTUAL' => ModoPlan.saldoActual,
+      _ => throw const FormatException('Modo de planificación inválido.'),
+    };
+    final Decimal? saldoActual = modo == ModoPlan.saldoActual
+        ? _money(json, 'saldoActual')
+        : null;
     final Map<String, dynamic> resumen = _map(json['resumen']);
 
     final Map<int, TipoPresupuesto> tiposPorCategoria =
         <int, TipoPresupuesto>{};
     final List<CategoriaResultado> porCategoria = <CategoriaResultado>[
-      for (final Object? raw in (json['porCategoria'] as List?) ?? const <dynamic>[])
+      for (final Object? raw
+          in (json['porCategoria'] as List?) ?? const <dynamic>[])
         _categoria(_map(raw), tiposPorCategoria),
     ];
     porCategoria.sort(
@@ -160,6 +169,8 @@ class PlanMensualDto {
       mes: mes,
       existe: existe,
       ingresoReferencia: ingresoReferencia,
+      modo: modo,
+      saldoActual: saldoActual,
       calculo: calculo,
       partidas: partidas,
       grupos: grupos,
@@ -215,9 +226,7 @@ class PlanMensualDto {
           for (final Object? raw
               in (sinPlanificar['porMotivo'] as List?) ?? const <dynamic>[])
             MotivoCalculado(
-              motivo: MotivoSinPlanificar.parse(
-                _string(_map(raw), 'motivo'),
-              ),
+              motivo: MotivoSinPlanificar.parse(_string(_map(raw), 'motivo')),
               monto: _money(_map(raw), 'monto'),
               movimientos: _int(_map(raw), 'movimientos'),
             ),

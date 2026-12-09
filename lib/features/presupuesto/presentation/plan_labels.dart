@@ -1,6 +1,12 @@
 import 'package:flutter/material.dart';
 
 import '../domain/plan_calculo.dart';
+import '../domain/plan_mensual.dart';
+
+String modoPlanLabel(ModoPlan modo) => switch (modo) {
+  ModoPlan.ingresoReferencia => 'Ingreso de referencia',
+  ModoPlan.saldoActual => 'Saldo actual',
+};
 
 /// Etiquetas y colores del plan (informativos, nunca errores).
 String estadoPlanLabel(EstadoEjecucion estado) => switch (estado) {

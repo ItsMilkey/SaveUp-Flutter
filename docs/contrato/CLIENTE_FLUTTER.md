@@ -189,6 +189,7 @@ editables y no hay cierre de mes.
 |---|---|---|---|
 | `GET` | `/planes/{mes}` | — (`?incluirReferencias=true` opcional) | `200` plan completo (`existe:false` si no hay plan) |
 | `PUT` | `/planes/{mes}/ingreso-referencia` | `{ "monto": 1000000.00 }` o `{ "monto": null }` | `200` plan completo |
+| `PUT` | `/planes/{mes}/modo` | `{ "modo": "INGRESO_REFERENCIA" }` o `{ "modo": "SALDO_ACTUAL" }` | `200` plan completo |
 | `POST` | `/planes/{mes}/partidas` | `{ "nombre": "Arriendo", "categoriaId": 4, "montoPlanificado": 400000.00, "grupoId": 1 }` | `201` plan completo |
 | `PUT` | `/planes/{mes}/partidas/{id}` | `{ "nombre": "...", "categoriaId": 4, "grupoId": 1 }` o `{ "quitarGrupo": true }` (al menos uno) | `200` plan completo |
 | `DELETE` | `/planes/{mes}/partidas/{id}` | — | `204` |
@@ -201,6 +202,18 @@ editables y no hay cierre de mes.
 
 Para vincular una deuda, `POST /planes/{mes}/partidas` acepta `{ "nombre": "Cuota crédito", "deudaId": 7 }` **sin**
 `categoriaId` ni `montoPlanificado`: la categoría es siempre `DEUDAS` y el monto sale de la cuota.
+
+El modo se guarda por mes. Los planes existentes y los meses sin plan usan
+`INGRESO_REFERENCIA`. Elegir `SALDO_ACTUAL` en un mes sin plan lo crea. Volver al
+modo manual recupera el mismo `ingresoReferencia`. El cambio conserva las
+partidas, los pagos y la base manual guardada. Copiar partidas entre meses
+conserva el modo del destino.
+
+La respuesta incluye `modo` y `saldoActual` (saldo total de la cuenta, solo en
+modo saldo). En ese modo, `resumen.remanenteLibre` resta al saldo la suma de los
+montos todavía pendientes de cada partida. El porcentaje libre usa el saldo
+como base cuando es positivo. La guía y el reparto sobre ingreso de referencia
+siguen usando el valor manual. Ver [fórmulas](PLAN_FORMULAS.md).
 
 Todas las rutas llevan `Authorization: Bearer <token>`. Toda modificación devuelve el **plan completo recalculado**:
 reemplaza tu estado local con esa respuesta en lugar de parchear el objeto a mano.
