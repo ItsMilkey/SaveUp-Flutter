@@ -4,22 +4,87 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/design_system/design_system.dart';
 import '../../../../core/money/money.dart';
+import '../../../../core/time/business_month.dart';
 import '../../domain/analitica.dart';
 import 'analitica_colors.dart';
 
+enum PeriodoTendencia {
+  seisMeses(6, 'Últimos 6 meses'),
+  tresMeses(3, 'Últimos 3 meses'),
+  ultimoMes(1, 'Último mes');
+
+  const PeriodoTendencia(this.meses, this.etiqueta);
+
+  final int meses;
+  final String etiqueta;
+}
+
 /// Barras de ingresos, gastos y ahorro de los últimos meses.
 class BarrasMensualesCard extends StatelessWidget {
-  const BarrasMensualesCard({super.key, required this.puntos});
+  const BarrasMensualesCard({
+    super.key,
+    required this.historial,
+    required this.mesFinal,
+    required this.periodo,
+    required this.onPeriodoChanged,
+  });
 
-  final List<PuntoMensual> puntos;
+  final List<PuntoMensual> historial;
+  final BusinessMonth mesFinal;
+  final PeriodoTendencia periodo;
+  final ValueChanged<PeriodoTendencia> onPeriodoChanged;
 
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final SaveUpColors colors = theme.extension<SaveUpColors>()!;
+    final DateTime inicio = DateTime(
+      mesFinal.year,
+      mesFinal.month - periodo.meses + 1,
+    );
+    final BusinessMonth primerMes = BusinessMonth(inicio.year, inicio.month);
+    final List<PuntoMensual> puntos = historial
+        .where(
+          (punto) =>
+              punto.mes.compareTo(primerMes) >= 0 &&
+              punto.mes.compareTo(mesFinal) <= 0,
+        )
+        .toList();
+    final Widget selector = Row(
+      children: [
+        NeoIconButton(
+          icon: Icons.chevron_left,
+          tooltip: 'Ampliar periodo',
+          variant: NeoIconButtonVariant.ghost,
+          onPressed: periodo == PeriodoTendencia.seisMeses
+              ? null
+              : () => onPeriodoChanged(
+                  PeriodoTendencia.values[periodo.index - 1],
+                ),
+        ),
+        Expanded(
+          child: Text(
+            periodo.etiqueta,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.titleMedium,
+          ),
+        ),
+        NeoIconButton(
+          icon: Icons.chevron_right,
+          tooltip: 'Reducir periodo',
+          variant: NeoIconButtonVariant.ghost,
+          onPressed: periodo == PeriodoTendencia.ultimoMes
+              ? null
+              : () => onPeriodoChanged(
+                  PeriodoTendencia.values[periodo.index + 1],
+                ),
+        ),
+      ],
+    );
     if (puntos.isEmpty) {
       return NeoChartCard(
-        title: 'Últimos 6 meses',
+        title: periodo.etiqueta,
+        titleWidget: selector,
         isEmpty: true,
         empty: Text(
           'Sin historial de tendencia.',
@@ -42,8 +107,8 @@ class BarrasMensualesCard extends StatelessWidget {
     final Color ahorro = colors.success;
 
     return NeoChartCard(
-      title: 'Últimos 6 meses',
-      subtitle: 'Ingresos, gastos y ahorro',
+      title: periodo.etiqueta,
+      titleWidget: selector,
       legend: Wrap(
         spacing: AppSpacing.md,
         runSpacing: AppSpacing.xs,
@@ -55,8 +120,7 @@ class BarrasMensualesCard extends StatelessWidget {
       ),
       child: Semantics(
         label:
-            'Barras de ingresos, gastos y ahorro de los últimos '
-            '${puntos.length} meses.',
+            'Ingresos, gastos y ahorro en pesos chilenos. ${periodo.etiqueta}.',
         child: ExcludeSemantics(
           child: SizedBox(
             height: 230,
@@ -104,6 +168,8 @@ class BarrasMensualesCard extends StatelessWidget {
                 borderData: FlBorderData(show: false),
                 titlesData: FlTitlesData(
                   leftTitles: const AxisTitles(
+                    axisNameWidget: Text('Monto (CLP)'),
+                    axisNameSize: 24,
                     sideTitles: SideTitles(showTitles: false),
                   ),
                   rightTitles: const AxisTitles(
@@ -188,10 +254,7 @@ class _LeyendaPunto extends StatelessWidget {
           decoration: BoxDecoration(
             color: color,
             borderRadius: AppRadii.smAll,
-            border: Border.all(
-              color: colors.border,
-              width: AppBorders.thin,
-            ),
+            border: Border.all(color: colors.border, width: AppBorders.thin),
           ),
         ),
         const SizedBox(width: AppSpacing.xs),

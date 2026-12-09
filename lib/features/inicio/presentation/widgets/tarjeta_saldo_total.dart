@@ -71,8 +71,10 @@ class TarjetaSaldoTotal extends ConsumerWidget {
         ],
       );
     } else {
-      final ResumenCalculado? resumen =
-          ref.watch(resumenMesProvider).value?.calculo.resumen;
+      final estadoResumen = ref.watch(resumenMesProvider);
+      final ResumenCalculado? resumen = estadoResumen.isLoading
+          ? null
+          : estadoResumen.asData?.value.calculo.resumen;
       content = Column(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: <Widget>[

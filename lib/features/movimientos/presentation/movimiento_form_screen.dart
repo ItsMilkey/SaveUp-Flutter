@@ -274,6 +274,7 @@ class _MovimientoFormScreenState extends ConsumerState<MovimientoFormScreen> {
                 ),
               const SizedBox(height: AppSpacing.md),
               NeoInput(
+                key: const ValueKey<String>('movimiento-descripcion'),
                 controller: _descripcionController,
                 textInputAction: TextInputAction.next,
                 onChanged: _actualizarDescripcion,
@@ -287,6 +288,31 @@ class _MovimientoFormScreenState extends ConsumerState<MovimientoFormScreen> {
                 prefixIcon: Icons.notes,
                 error: errorFor('descripcion'),
               ),
+              const SizedBox(height: AppSpacing.md),
+              NeoInput(
+                key: const ValueKey<String>('movimiento-monto'),
+                controller: _montoController,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                validator: (String? value) {
+                  if (value == null || value.trim().isEmpty) {
+                    return 'Ingresa el monto.';
+                  }
+                  try {
+                    final Decimal monto = Money.parseUserInput(value);
+                    return validateMoneyForJson(monto);
+                  } on FormatException {
+                    return 'Ingresa un monto válido.';
+                  }
+                },
+                label: 'Monto',
+                hint: '12.500',
+                prefixIcon: Icons.attach_money,
+                inputFormatters: moneyInputFormatters,
+                error: errorFor('monto'),
+              ),
+              const SizedBox(height: AppSpacing.md),
               if (_sugerenciaPendiente)
                 const Padding(
                   padding: EdgeInsets.only(top: AppSpacing.xs),
@@ -310,30 +336,6 @@ class _MovimientoFormScreenState extends ConsumerState<MovimientoFormScreen> {
                   ],
                 ),
               ],
-              const SizedBox(height: AppSpacing.md),
-              NeoInput(
-                controller: _montoController,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
-                validator: (String? value) {
-                  if (value == null || value.trim().isEmpty) {
-                    return 'Ingresa el monto.';
-                  }
-                  try {
-                    final Decimal monto = Money.parseUserInput(value);
-                    return validateMoneyForJson(monto);
-                  } on FormatException {
-                    return 'Ingresa un monto válido.';
-                  }
-                },
-                label: 'Monto',
-                hint: '12.500',
-                prefixIcon: Icons.attach_money,
-                inputFormatters: moneyInputFormatters,
-                error: errorFor('monto'),
-              ),
-              const SizedBox(height: AppSpacing.md),
               _CategoriaSelector(
                 categorias: categorias,
                 seleccionada: _categoriaSeleccionada,

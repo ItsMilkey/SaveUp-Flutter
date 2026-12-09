@@ -20,6 +20,8 @@ import '../features/deudas/presentation/deudas_screen.dart';
 import '../features/deudas/presentation/simulador_screen.dart';
 import '../features/deudas/domain/deuda.dart';
 import '../features/inicio/presentation/home_screen.dart';
+import '../features/presupuesto/domain/plan_mensual.dart';
+import '../features/presupuesto/presentation/screens/guia_presupuesto_screen.dart';
 import '../features/presupuesto/presentation/screens/plan_screen.dart';
 import '../features/presupuesto/presentation/screens/configuracion_regla_screen.dart';
 import '../features/presupuesto/presentation/screens/ejecucion_presupuesto_screen.dart';
@@ -175,6 +177,14 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
         path: AppRoutes.analitica,
         name: 'analitica',
         builder: (_, _) => const AnaliticaScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.presupuestoGuia,
+        builder: (_, state) => GuiaPresupuestoScreen(
+          planActual: state.extra is PlanMensual
+              ? state.extra as PlanMensual
+              : null,
+        ),
       ),
       GoRoute(
         path: AppRoutes.apariencia,

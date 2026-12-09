@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/time/business_month.dart';
+import '../../../auth/presentation/auth_controllers.dart';
 import '../../data/dio_plan_mensual_repository.dart';
 import '../../domain/plan_mensual.dart';
 
@@ -11,6 +12,7 @@ import '../../domain/plan_mensual.dart';
 /// no debe compartirse con una vista de resumen.
 final FutureProvider<PlanMensual> resumenMesProvider =
     FutureProvider<PlanMensual>((Ref ref) {
+      ref.watch(authSessionProvider);
       final String mes = BusinessMonth.fromInstant(DateTime.now()).toString();
       return ref.watch(planMensualRepositoryProvider).obtener(mes);
     });

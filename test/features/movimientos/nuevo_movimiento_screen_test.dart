@@ -104,6 +104,65 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  for (final bool usarSiguiente in <bool>[false, true]) {
+    testWidgets(
+      'Monto conserva el foco al llegar sugerencias (siguiente: $usarSiguiente)',
+      (WidgetTester tester) async {
+        final Completer<ResponseBody> sugerencia = Completer<ResponseBody>();
+        adapter.handler = (RequestOptions options) async {
+          if (options.path.endsWith('/categorias/sugerencia')) {
+            return sugerencia.future;
+          }
+          return baseGet(options) ?? jsonResponse(<Object?>[]);
+        };
+        await abrirAlta(tester);
+        final Finder descripcion = find.widgetWithText(
+          TextFormField,
+          'Descripción',
+        );
+        final Finder monto = find.widgetWithText(TextFormField, 'Monto');
+        await tester.enterText(descripcion, 'cena aniversario');
+        await tester.pump(const Duration(milliseconds: 401));
+
+        if (usarSiguiente) {
+          await tester.testTextInput.receiveAction(TextInputAction.next);
+        } else {
+          await tester.tap(monto);
+        }
+        await tester.pump();
+
+        sugerencia.complete(
+          jsonResponse(<String, Object?>{
+            'texto': 'cena aniversario',
+            'sugerencias': <Object?>[
+              <String, Object?>{
+                'categoriaId': 17,
+                'codigo': 'REGALOS_CELEBRACIONES',
+                'nombre': 'Regalos y Celebraciones',
+                'confianza': 0.9,
+                'motivo': 'PALABRA_CLAVE',
+              },
+            ],
+            'ambigua': false,
+          }),
+        );
+        await tester.pumpAndSettle();
+
+        EditableText editable(Finder field) => tester.widget<EditableText>(
+          find.descendant(of: field, matching: find.byType(EditableText)),
+        );
+        expect(editable(monto).focusNode.hasPrimaryFocus, isTrue);
+        tester.testTextInput.enterText('12500');
+        await tester.pump();
+        expect(editable(monto).controller.text, '12.500');
+        await tester.tap(descripcion);
+        await tester.pump();
+        expect(editable(descripcion).focusNode.hasPrimaryFocus, isTrue);
+        expect(editable(descripcion).controller.text, 'cena aniversario');
+      },
+    );
+  }
+
   testWidgets('ambigua: no preselecciona hasta elegir y guarda el chip', (
     WidgetTester tester,
   ) async {

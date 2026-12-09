@@ -5,7 +5,7 @@ import '../core/design_system/design_system.dart';
 import 'routes.dart';
 
 /// Shell de navegación principal:
-/// Inicio · Deudas · Plan · Presupuesto · Metas.
+/// Inicio · Deudas · Planificación · Presupuesto · Metas.
 ///
 /// El menú de cuenta ya no es un destino: vive en el botón `≡` de cada raíz
 /// (ver `MenuLateralButton`).
@@ -28,7 +28,7 @@ class AppShell extends StatelessWidget {
           selectedIcon: Icons.account_balance_wallet,
         ),
         NeoBottomDestination(
-          label: 'Plan',
+          label: 'Planificación',
           icon: Icons.calendar_month_outlined,
           selectedIcon: Icons.calendar_month,
         ),

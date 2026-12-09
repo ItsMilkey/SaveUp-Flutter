@@ -2,9 +2,13 @@ import 'package:decimal/decimal.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:go_router/go_router.dart';
+
+import '../../../../app/routes.dart';
 import '../../../../core/design_system/design_system.dart';
 import '../../../../core/money/money.dart';
 import '../../../../core/time/business_month.dart';
+import '../../domain/plan_calculo.dart';
 import '../../domain/plan_mensual.dart';
 import '../controllers/plan_mensual_controller.dart';
 import '../plan_labels.dart';
@@ -15,8 +19,8 @@ import 'partida_pago_dialog.dart';
 /// - `onChange`: recalcula localmente vía [PlanMensualController.moverPartida],
 ///   sin HTTP.
 /// - `onChangeEnd`: [PlanMensualController.soltar] envía el lote atómico.
-/// - Partidas vinculadas a una deuda (`deudaId`): sin control, con badge de
-///   cuota y la nota de que el monto lo define la deuda.
+/// - Las partidas de deuda muestran el estado de la cuota y llevan al detalle
+///   de la deuda para pagar.
 /// - Partidas generales del mes actual: botón **Pagar** que registra un
 ///   `GASTO_GENERAL` imputado a la partida. Al cubrir el plan, el slider se
 ///   congela, la tarjeta cambia a verde y el botón pasa a **Pagado**.
@@ -69,108 +73,54 @@ class PartidaMontoSlider extends ConsumerWidget {
             displayColor: colors.ink,
           );
 
-    final Widget usado = Text(
-      'Usado ${Money.formatClp(partida.real)} de '
-      '${Money.formatClp(partida.montoPlanificado)}',
-      style: textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600),
-    );
-
-    final Widget encabezado = Row(
-      children: <Widget>[
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Text(partida.nombre, style: textTheme.titleSmall),
-              const SizedBox(height: 2),
-              NeoBadge(
-                label: pagada ? 'Pagado' : estadoPlanLabel(partida.estado),
-                color: pagada
-                    ? colors.surface
-                    : (fondo == null ? colors.primary : colors.surface),
-                textColor: colors.ink,
-                compact: true,
-              ),
-            ],
-          ),
-        ),
-        Text(
-          Money.formatClp(partida.montoPlanificado),
-          style: textTheme.titleSmall,
-        ),
-        if (onEditar != null || onEliminar != null)
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              if (onEditar != null)
-                NeoIconButton(
-                  icon: Icons.edit_outlined,
-                  tooltip: 'Editar partida',
-                  variant: NeoIconButtonVariant.ghost,
-                  onPressed: onEditar,
-                ),
-              if (onEliminar != null)
-                NeoIconButton(
-                  icon: Icons.delete_outline,
-                  tooltip: 'Eliminar partida',
-                  variant: NeoIconButtonVariant.ghost,
-                  onPressed: onEliminar,
-                ),
-            ],
-          ),
-      ],
-    );
-
     if (esDeuda) {
+      final EstadoCuota? cuota = partida.estadoCuota;
       return NeoSurface(
         density: AppDensity.list,
         color: color,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            encabezado,
-            const SizedBox(height: AppSpacing.xs),
-            usado,
-            const SizedBox(height: AppSpacing.xs),
-            Row(
-              children: <Widget>[
-                const Icon(Icons.link, size: 16),
-                const SizedBox(width: AppSpacing.xs),
-                Expanded(
-                  child: Text(
-                    partida.deudaNombre == null
-                        ? 'Deuda vinculada'
-                        : 'Deuda: ${partida.deudaNombre}',
-                    style: textTheme.bodySmall?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-                if (partida.estadoCuota != null)
-                  NeoBadge(
-                    label: estadoCuotaPlanLabel(partida.estadoCuota),
-                    compact: true,
-                  ),
-              ],
-            ),
-            const SizedBox(height: 2),
+            _encabezadoPartida(partida, textTheme),
             Text(
-              'El monto lo define la cuota de la deuda.',
-              style: textTheme.bodySmall,
+              partida.deudaNombre == null
+                  ? 'Deuda vinculada'
+                  : 'Enlazada a ${partida.deudaNombre}',
+              style: textTheme.titleSmall,
             ),
-            if (partida.vinculoDesactualizado)
-              Padding(
-                padding: const EdgeInsets.only(top: AppSpacing.xs),
-                child: Text(
-                  'El vínculo ya no calcula; se muestra el último monto.',
-                  style: textTheme.bodySmall?.copyWith(color: AppColors.danger),
-                ),
+            if (cuota != null) ...<Widget>[
+              const SizedBox(height: AppSpacing.sm),
+              Text(estadoCuotaPlanLabel(cuota), style: textTheme.bodyMedium),
+            ],
+            if (partida.vinculoDesactualizado) ...<Widget>[
+              const SizedBox(height: AppSpacing.xs),
+              const NeoErrorBand(
+                message:
+                    'El vínculo ya no calcula; se muestra el último monto.',
               ),
+            ] else if (cuota == EstadoCuota.pendiente ||
+                cuota == EstadoCuota.parcial) ...<Widget>[
+              const SizedBox(height: AppSpacing.sm),
+              NeoButton(
+                label: 'Pagar',
+                icon: Icons.payments_outlined,
+                expanded: true,
+                onPressed: () async {
+                  await context.push<void>(
+                    AppRoutes.deudaDetalle(partida.deudaId!),
+                  );
+                  if (context.mounted) {
+                    await ref
+                        .read(planMensualProvider.notifier)
+                        .cargar(plan.mes);
+                  }
+                },
+              ),
+            ],
           ],
         ),
       );
     }
-
     final Decimal limite = ref
         .read(planMensualProvider.notifier)
         .limiteSlider(partidaId);
@@ -186,9 +136,7 @@ class PartidaMontoSlider extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          encabezado,
-          const SizedBox(height: AppSpacing.xs),
-          usado,
+          _encabezadoPartida(partida, textTheme),
           SliderTheme(
             data: SliderTheme.of(context).copyWith(
               activeTrackColor: fondo == null ? colors.primary : colors.ink,
@@ -201,6 +149,7 @@ class PartidaMontoSlider extends ConsumerWidget {
                     child: Text('No hay remanente disponible para asignar.'),
                   )
                 : Slider(
+                    allowedInteraction: SliderInteraction.slideOnly,
                     value: actual.clamp(0, maximo),
                     max: maximo,
                     onChanged: pagada
@@ -209,6 +158,15 @@ class PartidaMontoSlider extends ConsumerWidget {
                             final Decimal solicitado = Decimal.parse(
                               value.round().toString(),
                             );
+                            // El slider emite su posición inicial al tocarlo.
+                            final Decimal? montoVigente = ref
+                                .read(planMensualProvider)
+                                .plan
+                                ?.partida(partidaId)
+                                ?.montoPlanificado;
+                            if (solicitado == montoVigente?.round()) {
+                              return;
+                            }
                             ref
                                 .read(planMensualProvider.notifier)
                                 .moverPartida(
@@ -218,25 +176,22 @@ class PartidaMontoSlider extends ConsumerWidget {
                           },
                     onChangeEnd: pagada
                         ? null
-                        : (_) => ref
-                              .read(planMensualProvider.notifier)
-                              .soltar(),
+                        : (_) =>
+                              ref.read(planMensualProvider.notifier).soltar(),
                   ),
           ),
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: Text(
-                  'Diferencia ${Money.formatClp(partida.diferencia)}',
-                  style: textTheme.bodySmall,
-                ),
-              ),
-              if (partida.porcentajeUsado != null)
-                Text(
-                  '${partida.porcentajeUsado} % usado',
-                  style: textTheme.bodySmall,
-                ),
-            ],
+          Text(
+            'Has usado ${Money.formatClp(partida.real)} de '
+            '${Money.formatClp(partida.montoPlanificado)}',
+            style: textTheme.bodyMedium,
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          NeoBadge(
+            label: partida.diferencia < Decimal.zero
+                ? 'Te pasaste por ${Money.formatClp(partida.diferencia.abs())}'
+                : 'Te quedan ${Money.formatClp(partida.diferencia)}',
+            color: colors.surface,
+            textColor: theme.colorScheme.onSurface,
           ),
           const SizedBox(height: AppSpacing.sm),
           if (mesActual)
@@ -258,23 +213,38 @@ class PartidaMontoSlider extends ConsumerWidget {
     );
   }
 
+  Widget _encabezadoPartida(PartidaPlan partida, TextTheme textTheme) {
+    return Row(
+      children: <Widget>[
+        Expanded(child: Text(partida.nombre, style: textTheme.titleSmall)),
+        const SizedBox(width: AppSpacing.xs),
+        Text(
+          Money.formatClp(partida.montoPlanificado),
+          style: textTheme.titleSmall,
+        ),
+        if (onEditar != null || onEliminar != null)
+          PopupMenuButton<VoidCallback>(
+            tooltip: 'Acciones de ${partida.nombre}',
+            icon: Icon(Icons.more_vert, color: textTheme.titleSmall?.color),
+            onSelected: (VoidCallback accion) => accion(),
+            itemBuilder: (_) => <PopupMenuEntry<VoidCallback>>[
+              if (onEditar != null)
+                PopupMenuItem(value: onEditar, child: const Text('Editar')),
+              if (onEliminar != null)
+                PopupMenuItem(value: onEliminar, child: const Text('Eliminar')),
+            ],
+          ),
+      ],
+    );
+  }
+
   Future<void> _pagar(BuildContext context, WidgetRef ref) async {
     final PlanMensual? plan = ref.read(planMensualProvider).plan;
     final PartidaPlan? partida = plan?.partida(partidaId);
     if (partida == null) {
       return;
     }
-    final bool? registrado = await PartidaPagoDialog.show(
-      context,
-      partida: partida,
-    );
-    if ((registrado ?? false) && context.mounted) {
-      NeoSnackbar.show(
-        context,
-        'Gasto registrado en Movimientos.',
-        tone: NeoSnackbarTone.success,
-      );
-    }
+    await PartidaPagoDialog.show(context, partida: partida);
   }
 }
 

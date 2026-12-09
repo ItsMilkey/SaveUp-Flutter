@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/errors/app_failure.dart';
 import '../../../movimientos/data/dio_movimientos_repository.dart';
 import '../../../movimientos/domain/movimiento_tipo.dart';
+import '../../../movimientos/presentation/movimientos_controller.dart';
 import '../../data/dio_plan_mensual_repository.dart';
 import '../../domain/plan_calculo.dart';
 import '../../domain/plan_mensual.dart';
@@ -163,9 +164,10 @@ class PlanMensualController extends Notifier<PlanMensualState> {
       }
       return failure;
     }
-    if (_esSolicitudActual(mes, version)) {
-      await cargar(mes);
-    }
+    await Future.wait<void>(<Future<void>>[
+      if (_esSolicitudActual(mes, version)) cargar(mes),
+      ref.read(movimientosProvider.notifier).refrescar(),
+    ]);
     return null;
   }
 

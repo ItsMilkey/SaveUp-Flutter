@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/design_system/design_system.dart';
-import '../../../../core/money/money.dart';
 import '../../domain/analitica.dart';
 import 'analitica_colors.dart';
 
@@ -37,12 +36,13 @@ class RepartoPorTipoCard extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    '${Money.formatClp(tipo.monto)} · '
-                    '${formatearPorcentaje(tipo.porcentaje)}',
+                    formatearPorcentaje(tipo.porcentaje),
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: colors.muted,
                     ),
                   ),
+                  const SizedBox(width: AppSpacing.md),
+                  NeoMoneyText(amount: tipo.monto, size: NeoMoneySize.body),
                 ],
               ),
               const SizedBox(height: AppSpacing.xs),

@@ -13,11 +13,13 @@ class NeoDialog extends StatelessWidget {
     super.key,
     required this.title,
     required this.child,
+    this.titleAction,
     this.actions = const <Widget>[],
   });
 
   final String title;
   final Widget child;
+  final Widget? titleAction;
   final List<Widget> actions;
 
   static Future<T?> show<T>(
@@ -49,7 +51,17 @@ class NeoDialog extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            Text(title, style: theme.textTheme.headlineSmall),
+            if (titleAction == null)
+              Text(title, style: theme.textTheme.headlineSmall)
+            else
+              Row(
+                children: <Widget>[
+                  Expanded(
+                    child: Text(title, style: theme.textTheme.headlineSmall),
+                  ),
+                  titleAction!,
+                ],
+              ),
             const SizedBox(height: AppSpacing.md),
             child,
             if (actions.isNotEmpty) ...<Widget>[

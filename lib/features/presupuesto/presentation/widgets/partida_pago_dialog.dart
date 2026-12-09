@@ -63,88 +63,127 @@ class _PartidaPagoDialogState extends ConsumerState<PartidaPagoDialog> {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final PartidaPlan partida = widget.partida;
-    return NeoDialog(
-      title: 'Pagar ${partida.nombre}',
-      actions: <Widget>[
-        NeoButton(
-          label: 'Cancelar',
-          variant: NeoButtonVariant.secondary,
-          onPressed: _enviando ? null : () => Navigator.of(context).pop(false),
-        ),
-        NeoButton(
-          label: 'Pagar',
-          loading: _enviando,
-          onPressed: _enviando ? null : _submit,
-        ),
-      ],
-      child: Form(
-        key: _formKey,
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Text(
-                'Usado ${Money.formatClp(partida.real)} de '
-                '${Money.formatClp(partida.montoPlanificado)}',
-                style: theme.textTheme.bodySmall,
-              ),
-              const SizedBox(height: AppSpacing.md),
-              NeoInput(
-                controller: _monto,
-                autofocus: true,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
+    final Decimal? monto = _validarMonto(_monto.text) == null
+        ? Money.parseUserInput(_monto.text)
+        : null;
+    final Decimal? restante = monto == null ? null : partida.diferencia - monto;
+    return PopScope(
+      canPop: !_enviando,
+      child: NeoDialog(
+        title: 'Pagar ${partida.nombre}',
+        titleAction: MenuAnchor(
+          consumeOutsideTap: true,
+          builder: (_, MenuController menu, _) => NeoIconButton(
+            icon: Icons.info_outline,
+            tooltip: 'Información sobre el pago',
+            variant: NeoIconButtonVariant.ghost,
+            onPressed: _enviando ? null : menu.open,
+          ),
+          menuChildren: const <Widget>[
+            SizedBox(
+              width: 256,
+              child: Padding(
+                padding: EdgeInsets.all(AppSpacing.md),
+                child: Text(
+                  'Al registrar un pago parcial o total de este plan, '
+                  'se verá reflejado en tus movimientos y saldo.',
                 ),
-                validator: (String? value) {
-                  final String text = value?.trim() ?? '';
-                  if (text.isEmpty) {
-                    return 'Ingresa el monto.';
-                  }
-                  try {
-                    final Decimal monto = Money.parseUserInput(text);
-                    if (monto <= Decimal.zero) {
-                      return 'Debe ser mayor que cero.';
-                    }
-                    return validateMoneyForJson(monto);
-                  } on FormatException {
-                    return 'Monto inválido.';
-                  }
-                },
-                label: 'Monto',
-                prefixIcon: Icons.attach_money,
-                inputFormatters: moneyInputFormatters,
               ),
-              const SizedBox(height: AppSpacing.sm),
-              NeoInput(
-                controller: _descripcion,
-                validator: (String? value) =>
-                    (value == null || value.trim().isEmpty)
-                    ? 'Escribe una descripción.'
-                    : null,
-                label: 'Descripción',
-                prefixIcon: Icons.notes,
+            ),
+          ],
+        ),
+        actions: <Widget>[
+          NeoButton(
+            label: 'Cancelar',
+            variant: NeoButtonVariant.secondary,
+            onPressed: _enviando
+                ? null
+                : () => Navigator.of(context).pop(false),
+          ),
+          NeoButton(
+            label: 'Pagar',
+            loading: _enviando,
+            onPressed: _enviando ? null : _submit,
+          ),
+        ],
+        child: Flexible(
+          child: Form(
+            key: _formKey,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  NeoInput(
+                    controller: _monto,
+                    autofocus: true,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    validator: _validarMonto,
+                    onChanged: (_) => setState(() {}),
+                    enabled: !_enviando,
+                    label: 'Monto',
+                    prefixIcon: Icons.attach_money,
+                    inputFormatters: moneyInputFormatters,
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  NeoInput(
+                    controller: _descripcion,
+                    enabled: !_enviando,
+                    validator: (String? value) =>
+                        (value == null || value.trim().isEmpty)
+                        ? 'Escribe una descripción.'
+                        : null,
+                    label: 'Descripción',
+                    prefixIcon: Icons.notes,
+                  ),
+                  if (restante != null) ...<Widget>[
+                    const SizedBox(height: AppSpacing.sm),
+                    Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        restante < Decimal.zero
+                            ? 'Te pasarás por ${Money.formatClp(restante.abs())} '
+                                  'luego de este movimiento.'
+                            : 'Te quedarán ${Money.formatClp(restante)} '
+                                  'luego de este movimiento.',
+                        style: theme.textTheme.bodyMedium,
+                      ),
+                    ),
+                  ],
+                  if (_error != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: AppSpacing.md),
+                      child: NeoErrorBand(message: failureMessage(_error!)),
+                    ),
+                ],
               ),
-              const SizedBox(height: AppSpacing.sm),
-              Text(
-                'Se registrará un gasto en Movimientos, imputado a esta '
-                'partida.',
-                style: theme.textTheme.bodySmall,
-              ),
-              if (_error != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: AppSpacing.md),
-                  child: NeoErrorBand(message: failureMessage(_error!)),
-                ),
-            ],
+            ),
           ),
         ),
       ),
     );
   }
 
+  static String? _validarMonto(String? value) {
+    final String text = value?.trim() ?? '';
+    if (text.isEmpty) {
+      return 'Ingresa el monto.';
+    }
+    try {
+      final Decimal monto = Money.parseUserInput(text);
+      if (monto <= Decimal.zero) {
+        return 'Debe ser mayor que cero.';
+      }
+      return validateMoneyForJson(monto);
+    } on FormatException {
+      return 'Monto inválido.';
+    }
+  }
+
   Future<void> _submit() async {
-    if (!(_formKey.currentState?.validate() ?? false)) {
+    if (_enviando || !(_formKey.currentState?.validate() ?? false)) {
       return;
     }
     setState(() {
@@ -168,6 +207,11 @@ class _PartidaPagoDialogState extends ConsumerState<PartidaPagoDialog> {
       });
       return;
     }
+    NeoSnackbar.show(
+      context,
+      'Gasto registrado en Movimientos.',
+      tone: NeoSnackbarTone.success,
+    );
     Navigator.of(context).pop(true);
   }
 

@@ -21,6 +21,8 @@ class AnaliticaScreen extends ConsumerStatefulWidget {
 }
 
 class _AnaliticaScreenState extends ConsumerState<AnaliticaScreen> {
+  PeriodoTendencia _periodo = PeriodoTendencia.ultimoMes;
+
   @override
   void initState() {
     super.initState();
@@ -49,8 +51,7 @@ class _AnaliticaScreenState extends ConsumerState<AnaliticaScreen> {
                 variant: NeoIconButtonVariant.ghost,
                 onPressed: estado.cargando
                     ? null
-                    : () =>
-                          ref.read(analiticaProvider.notifier).cambiarMes(-1),
+                    : () => ref.read(analiticaProvider.notifier).cambiarMes(-1),
               ),
               Text(
                 '${estado.mes}',
@@ -62,8 +63,7 @@ class _AnaliticaScreenState extends ConsumerState<AnaliticaScreen> {
                 variant: NeoIconButtonVariant.ghost,
                 onPressed: estado.cargando
                     ? null
-                    : () =>
-                          ref.read(analiticaProvider.notifier).cambiarMes(1),
+                    : () => ref.read(analiticaProvider.notifier).cambiarMes(1),
               ),
             ],
           ),
@@ -130,8 +130,17 @@ class _AnaliticaScreenState extends ConsumerState<AnaliticaScreen> {
               categorias: resumen.categorias,
               total: resumen.gastos,
             ),
+          ],
+          if (!resumen.vacio || resumen.tendencia.isNotEmpty) ...<Widget>[
             const SizedBox(height: AppSpacing.lg),
-            BarrasMensualesCard(puntos: resumen.tendencia),
+            BarrasMensualesCard(
+              historial: resumen.tendencia,
+              mesFinal: resumen.mes,
+              periodo: _periodo,
+              onPeriodoChanged: (periodo) => setState(() => _periodo = periodo),
+            ),
+          ],
+          if (!resumen.vacio) ...<Widget>[
             const SizedBox(height: AppSpacing.lg),
             RepartoPorTipoCard(tipos: resumen.porTipo),
             const SizedBox(height: AppSpacing.lg),
@@ -222,9 +231,8 @@ class _Kpis extends StatelessWidget {
         const SizedBox(height: AppSpacing.sm),
         Text(
           'Mes ${mesCorto(resumen.mes)} ${resumen.mes.year}',
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-            color: colors.muted,
-          ),
+          style: Theme.of(context).textTheme.bodySmall
+              ?.copyWith(color: colors.muted),
         ),
       ],
     );

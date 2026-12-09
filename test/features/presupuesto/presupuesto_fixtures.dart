@@ -209,6 +209,7 @@ class FakePresupuestoRepository implements PresupuestoRepository {
   String? hastaSolicitado;
   List<LimiteCategoriaItem>? limitesEnviados;
   int llamadasEjecucion = 0;
+  int llamadasHistorial = 0;
   int llamadasEjecucionCategorias = 0;
 
   @override
@@ -275,6 +276,7 @@ class FakePresupuestoRepository implements PresupuestoRepository {
     required String desde,
     required String hasta,
   }) async {
+    llamadasHistorial++;
     desdeSolicitado = desde;
     hastaSolicitado = hasta;
     if (errorHistorial != null) {

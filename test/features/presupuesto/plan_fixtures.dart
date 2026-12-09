@@ -17,6 +17,7 @@ class PartidaSpec {
     this.grupoId,
     this.deudaId,
     this.deudaNombre,
+    this.vinculoDesactualizado = false,
   });
 
   final int id;
@@ -28,16 +29,19 @@ class PartidaSpec {
   final int? grupoId;
   final int? deudaId;
   final String? deudaNombre;
+  final bool vinculoDesactualizado;
 }
 
 /// Construye un plan consistente con el motor (sin movimientos reales).
 PlanMensual planDePrueba({
   String mes = '2026-11',
+  bool existe = true,
   Decimal? ingresoReferencia,
   List<PartidaSpec> partidas = const <PartidaSpec>[],
   List<GrupoCalculo> grupos = const <GrupoCalculo>[],
   GuiaCalculo? guia,
   List<AvisoPlan> avisos = const <AvisoPlan>[],
+  List<MovimientoCalculo> movimientos = const <MovimientoCalculo>[],
 }) {
   final calculadora = const CalculadoraPlanDart();
   final PlanCalculado calculo = calculadora.calcular(
@@ -60,12 +64,12 @@ PlanMensual planDePrueba({
           deudaId: p.deudaId,
         ),
     ],
-    movimientos: const <MovimientoCalculo>[],
+    movimientos: movimientos,
   );
 
   return PlanMensual(
     mes: mes,
-    existe: true,
+    existe: existe,
     ingresoReferencia: ingresoReferencia,
     calculo: calculo,
     partidas: <PartidaPlan>[
@@ -84,6 +88,7 @@ PlanMensual planDePrueba({
           grupoId: partidas[i].grupoId,
           deudaId: partidas[i].deudaId,
           deudaNombre: partidas[i].deudaNombre,
+          vinculoDesactualizado: partidas[i].vinculoDesactualizado,
           orden: partidas[i].id,
           actualizadoEn: DateTime.utc(2026, 11, 1),
         ),
@@ -106,10 +111,8 @@ class FakePlanMensualRepository implements PlanMensualRepository {
       <(String destino, String origen)>[];
   final List<(String mes, Decimal? monto)> ingresos =
       <(String mes, Decimal? monto)>[];
-  final List<Map<String, Object?>> partidasCreadas =
-      <Map<String, Object?>>[];
-  final List<Map<String, Object?>> partidasEditadas =
-      <Map<String, Object?>>[];
+  final List<Map<String, Object?>> partidasCreadas = <Map<String, Object?>>[];
+  final List<Map<String, Object?>> partidasEditadas = <Map<String, Object?>>[];
   final List<(String mes, int id)> partidasEliminadas =
       <(String mes, int id)>[];
   final List<GrupoPlan> grupos = <GrupoPlan>[];
@@ -215,11 +218,7 @@ class FakePlanMensualRepository implements PlanMensualRepository {
   }
 
   @override
-  Future<GrupoPlan> editarGrupo(
-    int id, {
-    String? nombre,
-    int? orden,
-  }) async {
+  Future<GrupoPlan> editarGrupo(int id, {String? nombre, int? orden}) async {
     if (errorGrupos != null) {
       throw errorGrupos!;
     }

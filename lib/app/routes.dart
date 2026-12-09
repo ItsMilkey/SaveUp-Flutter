@@ -57,6 +57,8 @@ abstract final class AppRoutes {
   /// Configuración de la regla de presupuesto (F6).
   static const String presupuestoConfiguracion = '/presupuestos/configuracion';
 
+  static const String presupuestoGuia = '/presupuestos/guia';
+
   /// Ejecución mensual e historial (F6).
   static const String presupuestoEjecucion = '/presupuestos/ejecucion';
 

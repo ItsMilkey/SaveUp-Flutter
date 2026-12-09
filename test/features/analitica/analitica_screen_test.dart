@@ -82,6 +82,41 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('la ventana cambia localmente y se ancla al mes seleccionado', (
+    tester,
+  ) async {
+    final BusinessMonth mes = BusinessMonth.fromInstant(DateTime.now());
+    final DateTime anterior = DateTime(mes.year, mes.month - 1);
+    final FakePresupuestoRepository presupuesto = FakePresupuestoRepository(
+      historial: [historialDePrueba(anio: anterior.year, mes: anterior.month)],
+    );
+    final plan = FakePlanMensualRepository(plan: planDePrueba());
+    await montar(tester, plan: plan, presupuesto: presupuesto);
+
+    expect(find.text('Último mes'), findsOneWidget);
+    expect(find.text('Sin historial de tendencia.'), findsOneWidget);
+    final Finder ampliar = find.byTooltip('Ampliar periodo');
+    await tester.ensureVisible(ampliar);
+    await tester.tap(ampliar);
+    await tester.pumpAndSettle();
+    expect(find.text('Últimos 3 meses'), findsOneWidget);
+    expect(find.text('Monto (CLP)'), findsOneWidget);
+    expect(plan.consultas, hasLength(1));
+    expect(presupuesto.llamadasHistorial, 1);
+
+    await tester.tap(find.byTooltip('Mes anterior'));
+    await tester.pumpAndSettle();
+    expect(find.text('Últimos 3 meses'), findsOneWidget);
+    expect(presupuesto.llamadasHistorial, 2);
+    final Finder reducir = find.byTooltip('Reducir periodo');
+    await tester.ensureVisible(reducir);
+    await tester.tap(reducir);
+    await tester.pumpAndSettle();
+    expect(find.text('Sin historial de tendencia.'), findsNothing);
+    expect(find.text('Monto (CLP)'), findsOneWidget);
+    expect(presupuesto.llamadasHistorial, 2);
+  });
+
   testWidgets('la falla del plan muestra reintento', (
     WidgetTester tester,
   ) async {

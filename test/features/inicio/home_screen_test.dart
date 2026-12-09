@@ -187,6 +187,76 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets(
+    'Inicio descarta los datos de la cuenta anterior al iniciar sesión',
+    (tester) async {
+      bool otraCuenta = false;
+      final handlerAnterior = inicio(
+        plan: () => planResumenResponse(ingresoReal: 876543),
+        movimientos: [
+          movimientoJson(id: 1, monto: -100, descripcion: 'Compra de Ana'),
+        ],
+      );
+      adapter.handler = (options) async {
+        if (options.path.endsWith('/auth/logout')) {
+          return ResponseBody.fromString('', 204);
+        }
+        if (options.path.endsWith('/usuarios/login')) {
+          otraCuenta = true;
+          return jsonResponse({
+            'token': 'jwt.segunda',
+            'refreshToken': 'refresh.segunda',
+            'expiraEn': '2026-12-31T00:00:00.000Z',
+          });
+        }
+        if (otraCuenta) {
+          if (options.path.endsWith('/usuarios/me')) {
+            return jsonResponse({
+              ...meBody(),
+              'rut': '11111111-1',
+              'nombre': 'Beatriz',
+              'email': 'beatriz@example.cl',
+            });
+          }
+          if (options.path.endsWith('/saldos/me')) {
+            return saldoResponse(saldo: 18000);
+          }
+          if (options.path.endsWith('/movimientos/paginados/me')) {
+            return paginaVaciaResponse();
+          }
+          if (options.path.contains('/planes/')) {
+            return planResumenResponse();
+          }
+        }
+        return handlerAnterior(options);
+      };
+      await abrirInicio(tester);
+      expect(find.text(r'$1.234.567'), findsOneWidget);
+      expect(find.text('Compra de Ana'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Menú'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Cerrar sesión'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Correo'),
+        'beatriz@example.cl',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Contraseña'),
+        'contrasena1',
+      );
+      await tester.tap(find.text('Iniciar sesión'));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('Beatriz', findRichText: true), findsWidgets);
+      expect(find.text('Compra de Ana'), findsNothing);
+      expect(find.text(r'$1.234.567'), findsNothing);
+      expect(find.text(r'$876.543'), findsNothing);
+      expect(find.text(r'$18.000'), findsOneWidget);
+    },
+  );
+
   testWidgets('muestra saludo, saldo, resumen y cinco recientes', (
     WidgetTester tester,
   ) async {
@@ -274,9 +344,9 @@ void main() {
       lessThan(tester.getSize(find.byType(MovimientosRecientes)).width),
     );
 
-    final ScrollPosition position = tester.state<ScrollableState>(
-      find.byType(Scrollable).first,
-    ).position;
+    final ScrollPosition position = tester
+        .state<ScrollableState>(find.byType(Scrollable).first)
+        .position;
     position.jumpTo(24);
     await tester.pump();
     expect(amountSize(), 40);
@@ -331,9 +401,9 @@ void main() {
         consultasMetas += 1;
         return problemResponse('ERROR_INTERNO', statusCode: 500);
       }
-      return inicio(
-        plan: () => planResumenResponse(ingresoReal: 700000),
-      )(options);
+      return inicio(plan: () => planResumenResponse(ingresoReal: 700000))(
+        options,
+      );
     };
 
     await abrirInicio(tester);

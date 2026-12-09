@@ -16,7 +16,7 @@ class GruposPlanDialog extends ConsumerWidget {
     final AsyncValue<List<GrupoPlan>> grupos = ref.watch(gruposPlanProvider);
 
     return NeoDialog(
-      title: 'Grupos del plan',
+      title: 'Grupos de planificación',
       actions: <Widget>[
         NeoButton(
           label: 'Cerrar',

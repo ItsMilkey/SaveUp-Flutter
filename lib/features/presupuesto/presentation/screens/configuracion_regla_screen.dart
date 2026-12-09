@@ -54,6 +54,12 @@ class _ConfiguracionReglaScreenState
         title: 'Presupuesto',
         actions: <Widget>[
           NeoIconButton(
+            icon: Icons.help_outline,
+            tooltip: 'Guía del presupuesto',
+            variant: NeoIconButtonVariant.ghost,
+            onPressed: () => context.push(AppRoutes.presupuestoGuia),
+          ),
+          NeoIconButton(
             icon: Icons.bar_chart_outlined,
             tooltip: 'Ejecución e historial',
             variant: NeoIconButtonVariant.ghost,

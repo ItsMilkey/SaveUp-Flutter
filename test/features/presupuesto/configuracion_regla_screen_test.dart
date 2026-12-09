@@ -2,15 +2,20 @@ import 'package:decimal/decimal.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:saveup_app/app/routes.dart';
 import 'package:saveup_app/core/design_system/design_system.dart';
 import 'package:saveup_app/core/errors/app_failure.dart';
 import 'package:saveup_app/features/metas/data/dio_metas_repository.dart';
 import 'package:saveup_app/features/metas/domain/meta_ahorro.dart';
 import 'package:saveup_app/features/presupuesto/data/dio_presupuesto_repository.dart';
+import 'package:saveup_app/features/presupuesto/data/dio_plan_mensual_repository.dart';
 import 'package:saveup_app/features/presupuesto/domain/asignacion_presupuesto.dart';
 import 'package:saveup_app/features/presupuesto/presentation/screens/configuracion_regla_screen.dart';
+import 'package:saveup_app/features/presupuesto/presentation/screens/guia_presupuesto_screen.dart';
 
 import '../metas/metas_fixtures.dart';
+import 'plan_fixtures.dart';
 import 'presupuesto_fixtures.dart';
 
 Future<void> montar(
@@ -36,12 +41,63 @@ Future<void> montar(
 }
 
 void main() {
+  testWidgets('Presupuesto abre el detalle de la guía y vuelve a la regla', (
+    tester,
+  ) async {
+    final router = GoRouter(
+      routes: [
+        GoRoute(path: '/', builder: (_, _) => const ConfiguracionReglaScreen()),
+        GoRoute(
+          path: AppRoutes.presupuestoGuia,
+          builder: (_, _) => const GuiaPresupuestoScreen(),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    final plan = FakePlanMensualRepository(
+      plan: planDePrueba(ingresoReferencia: Decimal.zero),
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          presupuestoRepositoryProvider.overrideWithValue(
+            FakePresupuestoRepository(),
+          ),
+          metasRepositoryProvider.overrideWithValue(FakeMetasRepository()),
+          planMensualRepositoryProvider.overrideWithValue(plan),
+        ],
+        child: MaterialApp.router(
+          theme: SaveUpTheme.light(),
+          routerConfig: router,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Guía del presupuesto'));
+    await tester.pumpAndSettle();
+    expect(find.text('Guía del presupuesto'), findsOneWidget);
+    expect(
+      find.text('Todavía no tienes una guía guardada en Presupuesto.'),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining('Define un ingreso mayor que cero'),
+      findsOneWidget,
+    );
+    expect(plan.consultas, hasLength(1));
+    router.pop();
+    await tester.pumpAndSettle();
+    expect(find.text('Regla mensual'), findsOneWidget);
+  });
+
   testWidgets('muestra la regla, aplica la sugerencia y guarda', (
     WidgetTester tester,
   ) async {
     final FakePresupuestoRepository repo = FakePresupuestoRepository(
       config: configuracion(),
-      sugerencia: sugerenciaDePrueba(propuesta: porcentajes(necesidades: '55', deseos: '25'),
+      sugerencia: sugerenciaDePrueba(
+        propuesta: porcentajes(necesidades: '55', deseos: '25'),
       ),
     );
     await montar(tester, repo);
@@ -117,9 +173,7 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     await tester.pumpAndSettle();
-    await tester.tap(
-      find.byTooltip('Información sobre Presupuesto activo'),
-    );
+    await tester.tap(find.byTooltip('Información sobre Presupuesto activo'));
     await tester.pumpAndSettle();
     expect(find.textContaining('interruptor maestro'), findsOneWidget);
     await tester.tap(find.text('Entendido'));

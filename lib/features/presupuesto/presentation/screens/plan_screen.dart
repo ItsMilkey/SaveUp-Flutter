@@ -10,13 +10,46 @@ import '../../../../core/errors/app_failure.dart';
 import '../../../../core/errors/failure_messages.dart';
 import '../../../../core/money/money.dart';
 import '../../../../core/time/business_month.dart';
+import '../../../auth/domain/auth_session.dart';
+import '../../../auth/presentation/auth_controllers.dart';
 import '../../domain/plan_calculo.dart';
 import '../../domain/plan_mensual.dart';
 import '../controllers/plan_mensual_controller.dart';
+import '../widgets/distribucion_planificada_card.dart';
 import '../widgets/grupos_plan_dialog.dart';
 import '../widgets/ingreso_referencia_dialog.dart';
 import '../widgets/partida_form_dialog.dart';
 import '../widgets/partida_monto_slider.dart';
+
+typedef _GrupoDelMes = ({String mes, int? grupoId});
+
+final _gruposColapsadosProvider =
+    NotifierProvider<_GruposColapsados, Set<_GrupoDelMes>>(
+      _GruposColapsados.new,
+    );
+
+class _GruposColapsados extends Notifier<Set<_GrupoDelMes>> {
+  @override
+  Set<_GrupoDelMes> build() {
+    ref.watch(
+      authSessionProvider.select(
+        (session) => switch (session) {
+          SessionAuthenticated(:final user) => user.rut,
+          _ => null,
+        },
+      ),
+    );
+    return const <_GrupoDelMes>{};
+  }
+
+  void alternar(_GrupoDelMes grupo) {
+    final Set<_GrupoDelMes> siguiente = <_GrupoDelMes>{...state};
+    if (!siguiente.remove(grupo)) {
+      siguiente.add(grupo);
+    }
+    state = siguiente;
+  }
+}
 
 /// Pantalla del plan mensual (F6a): resumen, grupos, sliders, referencias y
 /// copia entre meses.
@@ -29,7 +62,6 @@ class PlanScreen extends ConsumerStatefulWidget {
 
 class _PlanScreenState extends ConsumerState<PlanScreen> {
   BusinessMonth _mes = BusinessMonth.fromInstant(DateTime.now());
-  final Set<String> _gruposColapsados = <String>{};
 
   @override
   void initState() {
@@ -50,7 +82,7 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
           ? _BotonMenuPlan(onPressed: _abrirMenu)
           : null,
       appBar: NeoAppBar(
-        title: 'Plan',
+        title: 'Planificación',
         actions: <Widget>[
           NeoIconButton(
             icon: estado.incluirReferencias
@@ -120,7 +152,7 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
     if (plan == null) {
       return const NeoEmptyState(
         title: 'Sin datos',
-        message: 'Sin datos del plan.',
+        message: 'Sin datos de planificación.',
       );
     }
 
@@ -141,7 +173,13 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
               density: AppDensity.section,
               child: Column(
                 children: <Widget>[
-                  const Text('Aún no hay un plan para este mes.'),
+                  const Text('Aún no tienes una planificación para este mes.'),
+                  const SizedBox(height: AppSpacing.sm),
+                  NeoButton(
+                    icon: Icons.add,
+                    label: 'Crear planificación',
+                    onPressed: _nuevaPartida,
+                  ),
                   const SizedBox(height: AppSpacing.sm),
                   NeoButton(
                     icon: Icons.copy_all_outlined,
@@ -154,6 +192,13 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
             ),
           if (plan.avisos.isNotEmpty) _Avisos(avisos: plan.avisos),
           _Resumen(plan: plan, onEditarIngreso: _editarIngreso),
+          const SizedBox(height: AppSpacing.lg),
+          DistribucionPlanificadaCard(
+            key: ValueKey<String>(plan.mes),
+            plan: plan,
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          _GuiaPresupuestoCard(key: ValueKey(('guia', plan.mes)), plan: plan),
           if (estado.errorLote != null)
             Padding(
               padding: const EdgeInsets.only(top: AppSpacing.sm),
@@ -189,6 +234,10 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
   /// Secciones de grupos con una línea separadora entre ellas.
   List<Widget> _secciones(PlanMensual plan) {
     final List<Widget> secciones = <Widget>[];
+    final Set<_GrupoDelMes> colapsados = ref.watch(_gruposColapsadosProvider);
+    void alternar(int? grupoId) => ref
+        .read(_gruposColapsadosProvider.notifier)
+        .alternar((mes: plan.mes, grupoId: grupoId));
     if (plan.grupos.isEmpty && plan.partidas.isNotEmpty) {
       secciones.add(
         _SeccionGrupo(
@@ -200,8 +249,8 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
             (Decimal a, PartidaPlan p) => a + p.real,
           ),
           partidaIds: <int>[for (final PartidaPlan p in plan.partidas) p.id],
-          expandido: !_gruposColapsados.contains('sin-grupo'),
-          onToggle: () => _alternarGrupo('sin-grupo'),
+          expandido: !colapsados.contains((mes: plan.mes, grupoId: null)),
+          onToggle: () => alternar(null),
           onEditar: _editarPartida,
           onEliminar: _eliminarPartida,
         ),
@@ -209,35 +258,25 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
       return secciones;
     }
     for (int i = 0; i < plan.grupos.length; i++) {
+      final GrupoResultado grupo = plan.grupos[i];
       if (i > 0) {
         secciones.add(const _SeparadorGrupos());
       }
       secciones.add(
         _SeccionGrupo(
-          titulo: plan.grupos[i].nombre,
+          titulo: grupo.nombre,
           color: _coloresGrupo[i % _coloresGrupo.length],
-          planificado: plan.grupos[i].planificado,
-          real: plan.grupos[i].real,
-          partidaIds: plan.grupos[i].partidaIds,
-          expandido: !_gruposColapsados.contains(_claveGrupo(plan.grupos[i])),
-          onToggle: () => _alternarGrupo(_claveGrupo(plan.grupos[i])),
+          planificado: grupo.planificado,
+          real: grupo.real,
+          partidaIds: grupo.partidaIds,
+          expandido: !colapsados.contains((mes: plan.mes, grupoId: grupo.id)),
+          onToggle: () => alternar(grupo.id),
           onEditar: _editarPartida,
           onEliminar: _eliminarPartida,
         ),
       );
     }
     return secciones;
-  }
-
-  static String _claveGrupo(GrupoResultado grupo) =>
-      grupo.id?.toString() ?? 'sin-grupo';
-
-  void _alternarGrupo(String clave) {
-    setState(() {
-      if (!_gruposColapsados.remove(clave)) {
-        _gruposColapsados.add(clave);
-      }
-    });
   }
 
   /// Menú que aparece justo encima del botón `+` con las acciones del plan.
@@ -252,18 +291,18 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
     final _PlanAccion? accion = await showGeneralDialog<_PlanAccion>(
       context: context,
       barrierDismissible: true,
-      barrierLabel: 'Menú del plan',
+      barrierLabel: 'Menú de planificación',
       barrierColor: Colors.black.withValues(alpha: 0.18),
       transitionDuration: AppMotion.fast,
       pageBuilder: (BuildContext dialogContext, _, _) {
-        return Material(
-          color: Colors.transparent,
-          child: Stack(
-            children: <Widget>[
-              Positioned(
-                left: izquierda,
-                bottom: abajo,
-                width: anchoMenu,
+        return Stack(
+          children: <Widget>[
+            Positioned(
+              left: izquierda,
+              bottom: abajo,
+              width: anchoMenu,
+              child: Material(
+                type: MaterialType.transparency,
                 child: _MenuPlan(
                   onGrupo: () =>
                       Navigator.of(dialogContext).pop(_PlanAccion.grupo),
@@ -271,8 +310,8 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
                       Navigator.of(dialogContext).pop(_PlanAccion.partida),
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         );
       },
       transitionBuilder:
@@ -357,8 +396,8 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
     NeoSnackbar.show(
       context,
       avisos.isEmpty
-          ? 'Plan copiado desde $origen.'
-          : 'Plan copiado con ${avisos.length} aviso(s).',
+          ? 'Planificación copiada desde $origen.'
+          : 'Planificación copiada con ${avisos.length} aviso(s).',
       tone: NeoSnackbarTone.success,
     );
   }
@@ -471,7 +510,7 @@ class _BotonMenuPlan extends StatelessWidget {
     final SaveUpShadows shadows = theme.extension<SaveUpShadows>()!;
     final SaveUpColors colors = theme.extension<SaveUpColors>()!;
     return Tooltip(
-      message: 'Agregar al plan',
+      message: 'Agregar a la planificación',
       child: Builder(
         builder: (BuildContext buttonContext) {
           return NeoSurface(
@@ -617,7 +656,6 @@ class _Resumen extends StatelessWidget {
     final Decimal? ingreso = plan.ingresoReferencia;
     final Decimal? remanente = resumen.remanenteLibre;
     final Decimal? margen = resumen.margenSeguridadPct;
-    final GuiaCalculo? guia = plan.calculo.guia;
     final bool excede = resumen.excedeIngreso && ingreso != null;
     final TextStyle etiqueta = AppTypography.text(
       size: 11,
@@ -703,9 +741,9 @@ class _Resumen extends StatelessWidget {
               const _SeparadorMetrica(),
               Expanded(
                 child: _Metrica(
-                  label: 'Remanente',
+                  label: 'Libre',
                   value: remanente == null ? '—' : Money.formatClp(remanente),
-                  helper: 'Ingreso − planificado',
+                  helper: 'Lo que aún no ocupas',
                   valueColor: remanente != null && remanente < Decimal.zero
                       ? colors.negativeText
                       : null,
@@ -716,7 +754,7 @@ class _Resumen extends StatelessWidget {
                 child: _Metrica(
                   label: 'Margen',
                   value: margen == null ? '—' : '$margen %',
-                  helper: 'Remanente ÷ ingreso',
+                  helper: 'Porcentaje libre del ingreso de referencia',
                   valueColor: margen != null && margen < Decimal.zero
                       ? colors.negativeText
                       : null,
@@ -724,66 +762,50 @@ class _Resumen extends StatelessWidget {
               ),
             ],
           ),
-          const Divider(),
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: Text(
-                  'Reparto por tipo',
-                  style: textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-              Text(
-                'vs guía',
-                style: textTheme.bodySmall?.copyWith(color: colors.muted),
-              ),
-            ],
+        ],
+      ),
+    );
+  }
+}
+
+class _GuiaPresupuestoCard extends StatelessWidget {
+  const _GuiaPresupuestoCard({super.key, required this.plan});
+
+  final PlanMensual plan;
+
+  @override
+  Widget build(BuildContext context) {
+    final GuiaCalculo? guia = plan.calculo.guia;
+    return NeoSurface(
+      padding: EdgeInsets.zero,
+      child: ExpansionTile(
+        shape: const Border(),
+        collapsedShape: const Border(),
+        title: Text(
+          'Guía del presupuesto',
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+        childrenPadding: const EdgeInsets.fromLTRB(
+          AppSpacing.lg,
+          0,
+          AppSpacing.lg,
+          AppSpacing.md,
+        ),
+        expandedCrossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            guia == null
+                ? 'Todavía no tienes una guía configurada.'
+                : 'Necesidades ${guia.necesidades} % · Deseos ${guia.deseos} % '
+                      '· Ahorro ${guia.ahorro} %',
           ),
-          const SizedBox(height: AppSpacing.xs),
-          for (final RepartoTipoResultado fila in plan.calculo.repartoPorTipo)
-            _TipoFila(fila: fila, colors: colors, textTheme: textTheme),
-          const Divider(),
-          Text('GUÍA DEL PRESUPUESTO', style: etiqueta),
-          const SizedBox(height: AppSpacing.xs),
-          if (guia == null)
-            Text(
-              'Todavía no tienes una guía configurada.',
-              style: textTheme.bodySmall?.copyWith(color: colors.muted),
-            )
-          else
-            Wrap(
-              spacing: AppSpacing.sm,
-              runSpacing: AppSpacing.xs,
-              children: <Widget>[
-                NeoBadge(
-                  label: 'Necesidades ${guia.necesidades} %',
-                  color: colors.surface,
-                  textColor: colors.ink,
-                  compact: true,
-                ),
-                NeoBadge(
-                  label: 'Deseos ${guia.deseos} %',
-                  color: colors.surface,
-                  textColor: colors.ink,
-                  compact: true,
-                ),
-                NeoBadge(
-                  label: 'Ahorro ${guia.ahorro} %',
-                  color: colors.surface,
-                  textColor: colors.ink,
-                  compact: true,
-                ),
-              ],
-            ),
-          const SizedBox(height: AppSpacing.md),
+          const SizedBox(height: AppSpacing.sm),
           NeoButton(
-            label: 'Ir a Presupuesto',
-            icon: Icons.tune,
+            label: 'Ver detalle de la guía',
+            icon: Icons.arrow_forward,
             variant: NeoButtonVariant.secondary,
-            expanded: true,
-            onPressed: () => context.go(AppRoutes.presupuestoConfiguracion),
+            onPressed: () =>
+                context.push(AppRoutes.presupuestoGuia, extra: plan),
           ),
         ],
       ),
@@ -854,102 +876,6 @@ class _SeparadorMetrica extends StatelessWidget {
       height: 54,
       margin: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
       color: colors.border.withValues(alpha: 0.15),
-    );
-  }
-}
-
-class _TipoFila extends StatelessWidget {
-  const _TipoFila({
-    required this.fila,
-    required this.colors,
-    required this.textTheme,
-  });
-
-  final RepartoTipoResultado fila;
-  final SaveUpColors colors;
-  final TextTheme textTheme;
-
-  @override
-  Widget build(BuildContext context) {
-    final Color color = switch (fila.tipo) {
-      TipoPresupuesto.necesidad => AppColors.cyan,
-      TipoPresupuesto.deseo => AppColors.magenta,
-      TipoPresupuesto.otros => AppColors.lavender,
-      TipoPresupuesto.ahorro => AppColors.green,
-    };
-    final String label = switch (fila.tipo) {
-      TipoPresupuesto.necesidad => 'Necesidades',
-      TipoPresupuesto.deseo => 'Deseos',
-      TipoPresupuesto.otros => 'Otros',
-      TipoPresupuesto.ahorro => 'Ahorro',
-    };
-    final String porcentaje = fila.porcentajeDelIngreso == null
-        ? '—'
-        : '${fila.porcentajeDelIngreso} % del ingreso';
-    final String diferencia = fila.diferenciaPuntos == null
-        ? '—'
-        : '${fila.diferenciaPuntos! >= Decimal.zero ? '+' : ''}'
-              '${fila.diferenciaPuntos} pts';
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Container(
-            width: 10,
-            height: 10,
-            margin: const EdgeInsets.only(top: 4, right: AppSpacing.sm),
-            decoration: BoxDecoration(
-              color: color,
-              borderRadius: BorderRadius.circular(2),
-              border: Border.all(color: colors.border, width: 1),
-            ),
-          ),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  label,
-                  style: textTheme.bodyMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                Text(
-                  porcentaje,
-                  style: textTheme.bodySmall?.copyWith(
-                    fontSize: 11,
-                    color: colors.muted,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: AppSpacing.sm),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: <Widget>[
-              Text(
-                Money.formatClp(fila.planificado),
-                style: textTheme.titleSmall,
-              ),
-              Text(
-                diferencia,
-                style: textTheme.bodySmall?.copyWith(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  color: fila.diferenciaPuntos == null
-                      ? colors.muted
-                      : (fila.diferenciaPuntos! > Decimal.zero
-                            ? colors.danger
-                            : colors.ink),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
     );
   }
 }

@@ -23,7 +23,7 @@ class TortaGastosCard extends StatefulWidget {
 }
 
 class _TortaGastosCardState extends State<TortaGastosCard> {
-  int? _seleccion;
+  String? _seleccion;
 
   @override
   Widget build(BuildContext context) {
@@ -48,7 +48,10 @@ class _TortaGastosCardState extends State<TortaGastosCard> {
         PieChartSectionData(
           value: widget.categorias[i].monto.toDouble(),
           color: colorDeCategoria(context, widget.categorias[i], i),
-          radius: _seleccion == i ? 62 : 56,
+          radius: _seleccion == widget.categorias[i].codigo ? 72 : 56,
+          borderSide: _seleccion == widget.categorias[i].codigo
+              ? BorderSide(color: theme.colorScheme.onSurface, width: 3)
+              : BorderSide.none,
           title: widget.categorias[i].porcentaje >= Decimal.fromInt(8)
               ? '${widget.categorias[i].porcentaje.round(scale: 1).toStringAsFixed(1)}%'
               : '',
@@ -72,27 +75,32 @@ class _TortaGastosCardState extends State<TortaGastosCard> {
                 '${Money.formatClp(widget.total)}.',
             child: ExcludeSemantics(
               child: SizedBox(
-                height: 230,
+                height: 248,
                 child: Stack(
                   alignment: Alignment.center,
                   children: <Widget>[
                     PieChart(
                       PieChartData(
                         sections: secciones,
-                        centerSpaceRadius: 54,
+                        centerSpaceRadius: 48,
                         sectionsSpace: 2,
                         startDegreeOffset: -90,
                         pieTouchData: PieTouchData(
                           touchCallback: (FlTouchEvent event, response) {
-                            if (!event.isInterestedForInteractions) {
+                            if (event is! FlTapUpEvent) {
                               return;
                             }
                             final int? index =
                                 response?.touchedSection?.touchedSectionIndex;
-                            if (index == null || index < 0) {
+                            if (index == null ||
+                                index < 0 ||
+                                index >= widget.categorias.length) {
                               return;
                             }
-                            setState(() => _seleccion = index);
+                            setState(
+                              () =>
+                                  _seleccion = widget.categorias[index].codigo,
+                            );
                           },
                         ),
                       ),
@@ -124,8 +132,9 @@ class _TortaGastosCardState extends State<TortaGastosCard> {
                 _LeyendaFila(
                   categoria: widget.categorias[i],
                   color: colorDeCategoria(context, widget.categorias[i], i),
-                  seleccionada: _seleccion == i,
-                  onTap: () => setState(() => _seleccion = i),
+                  seleccionada: _seleccion == widget.categorias[i].codigo,
+                  onTap: () =>
+                      setState(() => _seleccion = widget.categorias[i].codigo),
                 ),
             ],
           ),

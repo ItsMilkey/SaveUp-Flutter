@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/errors/app_failure.dart';
 import '../../../core/time/calendar_date.dart';
+import '../../auth/presentation/auth_controllers.dart';
 import '../data/dio_movimientos_repository.dart';
 import '../data/dio_saldos_repository.dart';
 import '../domain/movimiento.dart';
@@ -58,16 +59,23 @@ class MovimientosState {
 }
 
 final NotifierProvider<MovimientosController, MovimientosState>
-movimientosProvider =
-    NotifierProvider<MovimientosController, MovimientosState>(
-      MovimientosController.new,
-    );
+movimientosProvider = NotifierProvider<MovimientosController, MovimientosState>(
+  MovimientosController.new,
+);
 
 class MovimientosController extends Notifier<MovimientosState> {
   int _versionCargaPagina = 0;
+  int _generacionSesion = 0;
 
   @override
-  MovimientosState build() => const MovimientosState();
+  MovimientosState build() {
+    ref.watch(authSessionProvider);
+    ref.onDispose(() {
+      _generacionSesion++;
+      _versionCargaPagina++;
+    });
+    return const MovimientosState();
+  }
 
   /// Carga inicial al montar el home (y al volver a entrar tras un login).
   Future<void> inicializar() async {
@@ -163,10 +171,14 @@ class MovimientosController extends Notifier<MovimientosState> {
   /// Devuelve la falla si no se pudo borrar (la UI la muestra y cancela el
   /// gesto); `null` significa éxito.
   Future<AppFailure?> eliminarMovimiento(Movimiento movimiento) async {
+    final int generacion = _generacionSesion;
     try {
       await ref.read(movimientosRepositoryProvider).eliminar(movimiento.id);
     } on AppFailure catch (failure) {
       return failure;
+    }
+    if (generacion != _generacionSesion) {
+      return null;
     }
     state = _copy(
       items: <Movimiento>[
@@ -180,11 +192,18 @@ class MovimientosController extends Notifier<MovimientosState> {
   }
 
   Future<void> _cargarSaldo() async {
+    final int generacion = _generacionSesion;
     final SaldosRepository repository = ref.read(saldosRepositoryProvider);
     try {
       final Decimal saldo = await repository.saldoActual();
+      if (generacion != _generacionSesion) {
+        return;
+      }
       state = _copy(saldo: saldo, saldoError: null, cargandoSaldo: false);
     } on AppFailure catch (failure) {
+      if (generacion != _generacionSesion) {
+        return;
+      }
       state = _copy(saldoError: failure, cargandoSaldo: false);
     }
   }
@@ -212,11 +231,10 @@ class MovimientosController extends Notifier<MovimientosState> {
         for (final Movimiento item in state.items) item.id,
       };
       final List<Movimiento> nuevos = <Movimiento>[
-        if (page == 0) ...resultado.content
+        if (page == 0)
+          ...resultado.content
         else
-          ...resultado.content.where(
-            (Movimiento m) => !ids.contains(m.id),
-          ),
+          ...resultado.content.where((Movimiento m) => !ids.contains(m.id)),
       ];
       state = _copy(
         items: nuevos,

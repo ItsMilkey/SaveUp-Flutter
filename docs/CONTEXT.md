@@ -281,9 +281,12 @@ Un `codigo` desconocido cae en una falla genérica conservando status y `detail`
   SUELDO/AHORRO. Las sugerencias del backend conservan su icono. Usa los movimientos ya
   cargados, así que no agrega peticiones.
 - **D11 — Presentación del plan y la regla.** El inicio usa `NeoSliverAppBar` con la marca
-  centrada y un saludo con el nombre; las secciones del plan se pliegan por grupo (el
-  estado de plegado vive solo en memoria) y el resumen muestra la guía del presupuesto con
-  un CTA a Presupuesto. En la regla, la suma se muestra como estado (válida/inválida), los
+  centrada y un saludo con el nombre; el plegado del plan se conserva en memoria por
+  mes y grupo durante la sesión de usuario. Planificación muestra la distribución por
+  categoría sobre el total planificado, en una tarjeta inicialmente plegada que recuerda
+  su estado por mes durante la sesión. La guía plegable abre el detalle del mes mostrado
+  y Presupuesto abre ese mismo detalle para el mes en curso. En la regla, la suma se
+  muestra como estado (válida/inválida), los
   interruptores tienen ayuda contextual en un diálogo y cada porcentaje se edita con hasta
   2 decimales; el resto se rebalancea para sumar 100.00. Son cambios de `presentation` y no
   alteran cálculos ni contrato.
@@ -343,7 +346,7 @@ Un `codigo` desconocido cae en una falla genérica conservando status y `detail`
   fecha límite futura más próxima; si no hay, la primera con objetivo. Inicio y Movimientos
   comparten `movimientosProvider` mediante `asegurarInicializado()` para no pisarse.
 - **D19 — Navegación con Metas y menú lateral.** La nav inferior queda en
-  `Inicio · Deudas · Plan · Presupuesto · Metas`; «Más» deja de ser acción y su slot lo ocupa
+  `Inicio · Deudas · Planificación · Presupuesto · Metas`; «Más» deja de ser acción y su slot lo ocupa
   Metas, que pasa a ruta del shell. Las opciones de cuenta y secciones secundarias viven en un
   panel lateral derecho abierto con `≡` desde las cinco raíces, con cabecera de usuario y grupo
   destructivo. La campana (solo en Inicio) cuenta la actividad de colaboraciones con la regla

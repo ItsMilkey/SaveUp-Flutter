@@ -20,8 +20,11 @@ IconData iconoDeCategoriaPorCodigo(String? codigo) {
 
 /// Color del catálogo para la categoría (con respaldo del sistema).
 Color colorDeCategoria(Categoria categoria) {
-  return _parseHex(categoria.colorHex) ?? AppColors.lavender;
+  return colorDeCatalogo(categoria) ?? AppColors.lavender;
 }
+
+/// Color configurado por el catálogo, si es válido.
+Color? colorDeCatalogo(Categoria? categoria) => _parseHex(categoria?.colorHex);
 
 Color? _parseHex(String? hex) {
   if (hex == null) {
@@ -40,11 +43,7 @@ Color? _parseHex(String? hex) {
 
 /// Ficha cuadrada con el color de la categoría y su icono.
 class IconoCategoria extends StatelessWidget {
-  const IconoCategoria({
-    super.key,
-    required this.categoria,
-    this.size = 30,
-  });
+  const IconoCategoria({super.key, required this.categoria, this.size = 30});
 
   final Categoria categoria;
   final double size;
@@ -57,10 +56,7 @@ class IconoCategoria extends StatelessWidget {
       decoration: BoxDecoration(
         color: colorDeCategoria(categoria),
         borderRadius: BorderRadius.circular(size * 0.28),
-        border: Border.all(
-          color: AppColors.ink,
-          width: AppBorders.thin,
-        ),
+        border: Border.all(color: AppColors.ink, width: AppBorders.thin),
       ),
       child: Icon(
         iconoDeCategoria(categoria),

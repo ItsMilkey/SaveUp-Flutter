@@ -13,6 +13,7 @@ class NeoChartCard extends StatelessWidget {
     required this.title,
     required this.child,
     this.subtitle,
+    this.titleWidget,
     this.legend,
     this.empty,
     this.isEmpty = false,
@@ -21,6 +22,7 @@ class NeoChartCard extends StatelessWidget {
 
   final String title;
   final String? subtitle;
+  final Widget? titleWidget;
   final Widget? legend;
   final Widget child;
   final Widget? empty;
@@ -34,11 +36,12 @@ class NeoChartCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          NeoSectionHeader(
-            title: title,
-            subtitle: subtitle,
-            padding: EdgeInsets.zero,
-          ),
+          titleWidget ??
+              NeoSectionHeader(
+                title: title,
+                subtitle: subtitle,
+                padding: EdgeInsets.zero,
+              ),
           if (legend != null) ...<Widget>[
             const SizedBox(height: AppSpacing.sm),
             legend!,

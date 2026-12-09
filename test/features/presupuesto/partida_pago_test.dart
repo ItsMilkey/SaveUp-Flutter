@@ -3,12 +3,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:saveup_app/core/design_system/design_system.dart';
+import 'package:saveup_app/core/errors/app_failure.dart';
 import 'package:saveup_app/core/time/business_month.dart';
 import 'package:saveup_app/features/movimientos/data/dio_movimientos_repository.dart';
+import 'package:saveup_app/features/movimientos/data/dio_saldos_repository.dart';
 import 'package:saveup_app/features/movimientos/domain/movimiento.dart';
 import 'package:saveup_app/features/movimientos/domain/movimiento_filtro.dart';
 import 'package:saveup_app/features/movimientos/domain/movimiento_tipo.dart';
 import 'package:saveup_app/features/movimientos/domain/movimientos_repository.dart';
+import 'package:saveup_app/features/movimientos/domain/saldos_repository.dart';
 import 'package:saveup_app/features/presupuesto/data/dio_plan_mensual_repository.dart';
 import 'package:saveup_app/features/presupuesto/domain/plan_calculo.dart';
 import 'package:saveup_app/features/presupuesto/domain/plan_mensual.dart';
@@ -18,13 +21,9 @@ import 'package:saveup_app/features/presupuesto/presentation/widgets/partida_mon
 import 'plan_fixtures.dart';
 
 class FakeMovimientosRepository implements MovimientosRepository {
+  AppFailure? error;
   final List<
-    ({
-      int? partidaId,
-      Decimal monto,
-      String descripcion,
-      MovimientoTipo tipo,
-    })
+    ({int? partidaId, Decimal monto, String descripcion, MovimientoTipo tipo})
   >
   registros =
       <
@@ -44,6 +43,9 @@ class FakeMovimientosRepository implements MovimientosRepository {
     int? categoriaId,
     int? partidaId,
   }) async {
+    if (error case final AppFailure failure) {
+      throw failure;
+    }
     registros.add((
       partidaId: partidaId,
       monto: monto,
@@ -80,6 +82,16 @@ class FakeMovimientosRepository implements MovimientosRepository {
 
   @override
   Future<void> eliminar(int id) async {}
+}
+
+class _SaldosFake implements SaldosRepository {
+  int consultas = 0;
+
+  @override
+  Future<Decimal> saldoActual() async {
+    consultas++;
+    return d('92800');
+  }
 }
 
 String mesActual() => BusinessMonth.fromInstant(DateTime.now()).toString();
@@ -123,15 +135,17 @@ PlanMensual planNetflix({String? mes}) {
   );
 }
 
-Future<void> montar(
+Future<void> _montar(
   WidgetTester tester, {
   required PlanMensual plan,
   required FakePlanMensualRepository repo,
   FakeMovimientosRepository? movimientos,
+  _SaldosFake? saldos,
 }) async {
   final ProviderContainer container = ProviderContainer(
     overrides: [
       planMensualRepositoryProvider.overrideWithValue(repo),
+      saldosRepositoryProvider.overrideWithValue(saldos ?? _SaldosFake()),
       if (movimientos != null)
         movimientosRepositoryProvider.overrideWithValue(movimientos),
     ],
@@ -145,9 +159,7 @@ Future<void> montar(
       child: MaterialApp(
         theme: SaveUpTheme.light(),
         home: const Scaffold(
-          body: SingleChildScrollView(
-            child: PartidaMontoSlider(partidaId: 1),
-          ),
+          body: SingleChildScrollView(child: PartidaMontoSlider(partidaId: 1)),
         ),
       ),
     ),
@@ -171,11 +183,13 @@ void main() {
       plan: plan,
     );
     final FakeMovimientosRepository movimientos = FakeMovimientosRepository();
-    await montar(
+    final _SaldosFake saldos = _SaldosFake();
+    await _montar(
       tester,
       plan: plan,
       repo: repo,
       movimientos: movimientos,
+      saldos: saldos,
     );
 
     expect(find.text('Pagar'), findsOneWidget);
@@ -184,12 +198,14 @@ void main() {
 
     expect(find.text('Pagar Netflix'), findsOneWidget);
     expect(montoDelDialogo(tester), '7.200');
+    expect(
+      find.text(r'Te quedarán $0 luego de este movimiento.'),
+      findsOneWidget,
+    );
+    repo.plan = planConReal(plan, 1, d('7200'));
 
     await tester.tap(
-      find.descendant(
-        of: find.byType(NeoDialog),
-        matching: find.text('Pagar'),
-      ),
+      find.descendant(of: find.byType(NeoDialog), matching: find.text('Pagar')),
     );
     await tester.pumpAndSettle();
 
@@ -207,6 +223,44 @@ void main() {
     expect(registro.tipo, MovimientoTipo.gastoGeneral);
     // Carga inicial + recarga tras el POST.
     expect(repo.consultas, hasLength(2));
+    expect(saldos.consultas, 1);
+    expect(find.text(r'Has usado $7.200 de $7.200'), findsOneWidget);
+  });
+
+  testWidgets('previsualiza el pago y permite cerrar la ayuda o cancelar', (
+    tester,
+  ) async {
+    final PlanMensual plan = planNetflix();
+    final repo = FakePlanMensualRepository(plan: plan);
+    final movimientos = FakeMovimientosRepository();
+    await _montar(tester, plan: plan, repo: repo, movimientos: movimientos);
+    await tester.tap(find.text('Pagar'));
+    await tester.pumpAndSettle();
+    final Finder monto = find.widgetWithText(TextFormField, 'Monto');
+    await tester.enterText(monto, '3000');
+    await tester.pump();
+    expect(
+      find.text(r'Te quedarán $4.200 luego de este movimiento.'),
+      findsOneWidget,
+    );
+    await tester.enterText(monto, '8000');
+    await tester.pump();
+    expect(
+      find.text(r'Te pasarás por $800 luego de este movimiento.'),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.byTooltip('Información sobre el pago'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('se verá reflejado'), findsOneWidget);
+    await tester.tapAt(const Offset(5, 5));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('se verá reflejado'), findsNothing);
+    expect(montoDelDialogo(tester), '8.000');
+    await tester.tap(find.text('Cancelar'));
+    await tester.pumpAndSettle();
+    expect(find.text('Pagar Netflix'), findsNothing);
+    expect(movimientos.registros, isEmpty);
   });
 
   testWidgets('Pagar rechaza montos fuera del límite JSON', (
@@ -217,12 +271,7 @@ void main() {
       plan: plan,
     );
     final FakeMovimientosRepository movimientos = FakeMovimientosRepository();
-    await montar(
-      tester,
-      plan: plan,
-      repo: repo,
-      movimientos: movimientos,
-    );
+    await _montar(tester, plan: plan, repo: repo, movimientos: movimientos);
 
     await tester.tap(find.text('Pagar'));
     await tester.pumpAndSettle();
@@ -231,10 +280,7 @@ void main() {
       '10000000000000',
     );
     await tester.tap(
-      find.descendant(
-        of: find.byType(NeoDialog),
-        matching: find.text('Pagar'),
-      ),
+      find.descendant(of: find.byType(NeoDialog), matching: find.text('Pagar')),
     );
     await tester.pumpAndSettle();
 
@@ -245,6 +291,35 @@ void main() {
     );
   });
 
+  testWidgets('un error de pago conserva el formulario y permite reintentar', (
+    tester,
+  ) async {
+    final PlanMensual plan = planNetflix();
+    final repo = FakePlanMensualRepository(plan: plan);
+    final movimientos = FakeMovimientosRepository()
+      ..error = const NetworkFailure();
+    await _montar(tester, plan: plan, repo: repo, movimientos: movimientos);
+    await tester.tap(find.text('Pagar'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextFormField, 'Monto'), '8000');
+    final Finder pagar = find.descendant(
+      of: find.byType(NeoDialog),
+      matching: find.text('Pagar'),
+    );
+    await tester.tap(pagar);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Sin conexión'), findsOneWidget);
+    expect(montoDelDialogo(tester), '8.000');
+    expect(movimientos.registros, isEmpty);
+
+    movimientos.error = null;
+    repo.plan = planConReal(plan, 1, d('8000'));
+    await tester.tap(pagar);
+    await tester.pumpAndSettle();
+    expect(movimientos.registros.single.monto, d('8000'));
+    expect(find.text(r'Te pasaste por $800'), findsOneWidget);
+  });
+
   testWidgets('una partida cubierta muestra Pagado y congela el slider', (
     WidgetTester tester,
   ) async {
@@ -252,11 +327,12 @@ void main() {
     final FakePlanMensualRepository repo = FakePlanMensualRepository(
       plan: plan,
     );
-    await montar(tester, plan: plan, repo: repo);
+    await _montar(tester, plan: plan, repo: repo);
 
-    expect(find.text('Pagado'), findsNWidgets(2)); // badge + cartel
+    expect(find.text('Pagado'), findsOneWidget);
     expect(find.widgetWithText(NeoButton, 'Pagar'), findsNothing);
-    expect(find.text(r'Usado $7.200 de $7.200'), findsOneWidget);
+    expect(find.text(r'Has usado $7.200 de $7.200'), findsOneWidget);
+    expect(find.text(r'Te quedan $0'), findsOneWidget);
     final Slider slider = tester.widget<Slider>(find.byType(Slider));
     expect(slider.onChanged, isNull);
   });
@@ -268,9 +344,10 @@ void main() {
     final FakePlanMensualRepository repo = FakePlanMensualRepository(
       plan: plan,
     );
-    await montar(tester, plan: plan, repo: repo);
+    await _montar(tester, plan: plan, repo: repo);
 
-    expect(find.text(r'Usado $3.000 de $7.200'), findsOneWidget);
+    expect(find.text(r'Has usado $3.000 de $7.200'), findsOneWidget);
+    expect(find.text(r'Te quedan $4.200'), findsOneWidget);
     expect(find.widgetWithText(NeoButton, 'Pagar'), findsOneWidget);
     expect(find.text('Pagado'), findsNothing);
     final Slider slider = tester.widget<Slider>(find.byType(Slider));
@@ -287,7 +364,7 @@ void main() {
     final FakePlanMensualRepository repo = FakePlanMensualRepository(
       plan: plan,
     );
-    await montar(tester, plan: plan, repo: repo);
+    await _montar(tester, plan: plan, repo: repo);
 
     expect(find.text('Pagar'), findsNothing);
     expect(

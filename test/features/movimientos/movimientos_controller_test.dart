@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:saveup_app/core/errors/app_failure.dart';
 import 'package:saveup_app/core/time/calendar_date.dart';
+import 'package:saveup_app/features/auth/domain/user_profile.dart';
+import 'package:saveup_app/features/auth/presentation/auth_controllers.dart';
 import 'package:saveup_app/features/movimientos/data/dio_movimientos_repository.dart';
 import 'package:saveup_app/features/movimientos/data/dio_saldos_repository.dart';
 import 'package:saveup_app/features/movimientos/domain/movimiento.dart';
@@ -60,8 +62,10 @@ class _MovimientosFake implements MovimientosRepository {
 }
 
 class _SaldosFake implements SaldosRepository {
+  Future<Decimal>? pendiente;
+
   @override
-  Future<Decimal> saldoActual() async => Decimal.zero;
+  Future<Decimal> saldoActual() async => pendiente ?? Decimal.zero;
 }
 
 PaginaMovimientos pagina(int id, {int currentPage = 0, int totalPages = 1}) {
@@ -83,17 +87,46 @@ PaginaMovimientos pagina(int id, {int currentPage = 0, int totalPages = 1}) {
 
 void main() {
   late _MovimientosFake movimientos;
+  late _SaldosFake saldos;
   late ProviderContainer container;
 
   setUp(() {
     movimientos = _MovimientosFake();
+    saldos = _SaldosFake();
     container = ProviderContainer(
       overrides: [
         movimientosRepositoryProvider.overrideWithValue(movimientos),
-        saldosRepositoryProvider.overrideWithValue(_SaldosFake()),
+        saldosRepositoryProvider.overrideWithValue(saldos),
       ],
     );
     addTearDown(container.dispose);
+  });
+
+  test('descarta saldo y página que llegan tras el fin de la sesión', () async {
+    final auth = container.read(authSessionProvider.notifier);
+    auth.adoptSession(
+      UserProfile(
+        rut: '12345678-5',
+        nombre: 'Ana',
+        apellido: 'Prueba',
+        email: 'ana@example.cl',
+        fechaRegistro: DateTime.utc(2026),
+      ),
+    );
+    final Completer<Decimal> saldoAnterior = Completer<Decimal>();
+    saldos.pendiente = saldoAnterior.future;
+    final Future<void> cargaAnterior = container
+        .read(movimientosProvider.notifier)
+        .asegurarInicializado();
+
+    auth.markSessionExpired();
+    saldoAnterior.complete(Decimal.fromInt(500000));
+    movimientos.requests.first.completer.complete(pagina(1));
+    await cargaAnterior;
+    final MovimientosState cerrado = container.read(movimientosProvider);
+    expect(cerrado.saldo, isNull);
+    expect(cerrado.items, isEmpty);
+    expect(cerrado.inicializado, isFalse);
   });
 
   test(

@@ -53,3 +53,33 @@ Al terminar, marcar aquí con `[x]`.
   actividad - `F16-inicio-movimientos.md`
 
 Las tareas F2 en adelante se redactan cuando se acerque su turno, con el contrato real a mano.
+
+## Auditoría de uso
+
+El orden propuesto dentro de la auditoría empieza por los fallos que impiden completar una
+entrada o pueden cambiar un monto accidentalmente. Luego siguen los flujos de pago y navegación,
+y finalmente los cambios de visualización. Las dependencias de cada ficha permiten avanzar en
+paralelo donde corresponda.
+
+### P0 · Correcciones inmediatas
+
+- [x] [F17 · Corregir el foco del monto en Movimientos](F17-foco-movimientos.md)
+- [x] [F18 · Evitar cambios accidentales de monto al desplazarse](F18-gestos-planificacion.md)
+
+F17 y F18 tienen cobertura de regresión en widgets. Se verificaron manualmente en
+Android 17 el foco en alta y edición, el desplazamiento sobre un slider y el guardado
+tras un arrastre horizontal.
+
+### P1 · Claridad de pagos y navegación
+
+- [x] [F19 · Distinguir las cuotas de deuda en Planificación](F19-tarjeta-cuota.md)
+- [x] [F20 · Cerrar el menú de creación y conservar grupos plegados](F20-navegacion-planificacion.md)
+- [x] [F21 · Aclarar cuánto se ha usado y cuánto queda en cada partida](F21-tarjeta-partida-manual.md)
+- [x] [F22 · Mostrar el efecto de pagar una partida antes de confirmarlo](F22-dialogo-pago-partida.md)
+
+### P2 · Resumen, guía y gráficos
+
+- [x] [F23 · Unificar los nombres y aclarar el resumen de Planificación](F23-textos-planificacion.md)
+- [x] [F24 · Visualizar el dinero planificado por categoría](F24-distribucion-planificada.md)
+- [x] [F25 · Crear una tarjeta plegable y un detalle compartido de la guía](F25-guia-presupuesto.md)
+- [x] [F26 · Filtrar la tendencia y mejorar la lectura de Analítica](F26-periodos-analitica.md)
