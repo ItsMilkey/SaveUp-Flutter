@@ -367,6 +367,10 @@ void main() {
     double amountSize() => tester.widget<Text>(amount).style!.fontSize!;
     expect(amountSize(), 48);
     expect(find.text('SaveUp'), findsOneWidget);
+    expect(
+      tester.getCenter(find.byTooltip('Notificaciones')).dx,
+      lessThan(tester.getCenter(find.text('SaveUp')).dx),
+    );
     expect(tester.getCenter(amount).dx, 180);
     expect(
       tester.getSize(find.byType(TarjetasResumen)).width,
@@ -432,9 +436,9 @@ void main() {
     await abrirInicio(tester);
     expect(find.text('Ingresos del mes'), findsOneWidget);
     expect(find.text('Gastos del mes'), findsOneWidget);
-    expect(find.byTooltip('Acceso siguiente'), findsNothing);
+    expect(find.byTooltip('Acceso 1 de 1'), findsNothing);
 
-    await tester.tap(find.text('Editar accesos'));
+    await tester.tap(find.byTooltip('Editar accesos'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Añadir acceso'));
     await tester.pumpAndSettle();
@@ -443,10 +447,15 @@ void main() {
     await tester.tap(find.text('Guardar'));
     await tester.pumpAndSettle();
 
-    expect(find.text('1 de 2'), findsOneWidget);
-    await tester.tap(find.byTooltip('Acceso siguiente'));
+    final Finder secondDot = find.byTooltip('Acceso 2 de 2');
+    expect(find.byTooltip('Acceso 1 de 2'), findsOneWidget);
+    expect(find.text('1 de 2'), findsNothing);
+    await tester.tap(secondDot);
     await tester.pumpAndSettle();
-    expect(find.text('2 de 2'), findsOneWidget);
+    expect(
+      find.descendant(of: secondDot, matching: find.byIcon(Icons.circle)),
+      findsOneWidget,
+    );
     expect(find.text('Viaje elegido').hitTestable(), findsOneWidget);
     final String account = meBody()['rut']! as String;
     expect((await quickAccessPreferences.read(account)).last.resourceId, 4);
@@ -455,7 +464,7 @@ void main() {
       defaultQuickAccesses,
     );
 
-    await tester.tap(find.text('Editar accesos'));
+    await tester.tap(find.byTooltip('Editar accesos'));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Quitar acceso 2'));
     await tester.pumpAndSettle();
@@ -488,13 +497,14 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    await tap('Editar accesos');
+    await tester.tap(find.byTooltip('Editar accesos'));
+    await tester.pumpAndSettle();
     await tap('Añadir acceso');
     await tap('Planificación');
     await tap('Grupo del plan');
     await tap('Gastos fijos de prueba');
     await tap('Guardar');
-    await tester.tap(find.byTooltip('Acceso siguiente'));
+    await tester.tap(find.byTooltip('Acceso 2 de 2'));
     await tester.pumpAndSettle();
 
     expect(find.text('Gastos fijos de prueba').hitTestable(), findsOneWidget);

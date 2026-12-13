@@ -12,7 +12,7 @@ La referencia visual es [Inicio](../Design_System/INICIO_REFERENCIA_VISUAL.md). 
 
 | Estado | Composición |
 | --- | --- |
-| Al abrir Inicio | «SaveUp», campana y menú arriba. Saludo, saldo grande e indicadores de entradas y gastos en el bloque naranja. |
+| Al abrir Inicio | Campana a la izquierda, «SaveUp» al centro y menú a la derecha. Saludo, saldo grande e indicadores de entradas y gastos en el bloque naranja. |
 | Primeros 48 dp | Una transición ligada al gesto reduce el saldo. El título de marca cede su lugar conforme se compacta el encabezado. |
 | Scroll profundo | El encabezado queda anclado con el importe centrado y su rótulo breve «Saldo total». Campana y menú siguen accesibles. La bienvenida y los indicadores dejan espacio al contenido. |
 | Al volver arriba | Regresan la marca, el saludo y el saldo grande. Con movimiento reducido, el cambio de estado es inmediato. |
@@ -29,7 +29,7 @@ Una **ficha** es una tarjeta del carrusel. Puede mostrar un indicador, un recurs
 | --- | --- |
 | 0 fichas | Una acción pequeña «Añadir acceso», sin tarjetas vacías. |
 | 1 ficha | Una tarjeta estática, sin gesto horizontal, flechas ni paginador. |
-| 2 a 5 fichas | Carrusel horizontal manual, una ficha principal por página, indicador «n de N» y acciones accesibles de anterior y siguiente. El orden se edita en el selector. |
+| 2 a 5 fichas | Carrusel horizontal manual, una ficha principal por página y un punto táctil por posición. El punto activo está relleno y cada punto tiene una etiqueta accesible. El orden se edita en el selector. |
 | 5 fichas configuradas | El editor muestra «5 de 5» y permite sustituir, quitar o reordenar. |
 
 **Límite recomendado: 5 fichas, con hasta 2 indicadores simples por ficha.** Son hasta cuatro deslizamientos desde la primera hasta la última, con espacio para combinar dinero del mes, una meta, una deuda y dos seguimientos de planificación o presupuesto. El límite controla la navegación y la carga visual. Las consultas se agrupan por fuente, así que cinco fichas no equivalen a cinco peticiones independientes. Revisar el límite tras usar la primera versión.
@@ -40,7 +40,7 @@ Una **ficha** es una tarjeta del carrusel. Puede mostrar un indicador, un recurs
 - Al mostrar dos importes, colocarlos en una fila si caben. Con importes largos, fuente ampliada o pantalla estrecha, apilarlos. Los montos conservan el formato CLP y la precisión. El límite de altura es visual y flexible ante accesibilidad.
 - En el carrusel, mantener estable la altura del contenedor mientras se desliza horizontalmente. Cada tarjeta conserva su ancho visible y se puede alinear dentro del área de página. El texto multilínea y los estados de error pueden ampliar el alto necesario.
 - Usar desplazamiento manual y encaje por página. El gesto vertical sigue desplazando Inicio. Los botones y enlaces dentro de la ficha quedan disponibles para toque, teclado y lector de pantalla. No usar reproducción automática.
-- Mantener visibles «Editar accesos» y el índice cuando corresponda. Bajo carga, error o recurso ausente, la ficha conserva su identidad y posición. Ofrecer «Reintentar» para fallas y «Elegir otro» si el recurso desapareció o dejó de estar disponible.
+- Mostrar la edición con un botón de lápiz y mantener visibles los puntos cuando corresponda. Bajo carga, error o recurso ausente, la ficha conserva su identidad y posición. Ofrecer «Reintentar» para fallas y «Elegir otro» si el recurso desapareció o dejó de estar disponible.
 
 ### Catálogo propuesto y fuentes
 
@@ -106,4 +106,4 @@ Cada etapa termina con **un commit local del frontend**, en español, y con prue
 - Para Reportes, comparar el gráfico con los agregados mensuales de Inicio y confirmar que tocar la ficha abre la pantalla Reportes sin disparar la exportación.
 - Para Analítica, comparar los rangos de 1, 3 y 6 meses con la tendencia de la pantalla completa, probar un historial parcial y verificar la navegación desde una ficha estática y desde el carrusel.
 - Revisar tema claro, oscuro y Bold, texto al 100 % y al 200 %, montos largos y un ancho móvil estrecho. Capturar Inicio arriba, compacto, al final, una ficha y carrusel, más el editor.
-- Probar gestos diagonales, botones anterior y siguiente, deslizamiento hasta la última fila, navegación flotante y hojas modales. Con reducción de movimiento, verificar la transición inmediata y que se conserve la interacción.
+- Probar gestos diagonales, selección de página por puntos, deslizamiento hasta la última fila, navegación flotante y hojas modales. Con reducción de movimiento, verificar la transición inmediata y que se conserve la interacción.

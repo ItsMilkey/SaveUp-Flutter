@@ -138,9 +138,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           right: 0,
                           height: 56,
                           child: Row(
-                            mainAxisAlignment: compact
-                                ? MainAxisAlignment.spaceBetween
-                                : MainAxisAlignment.end,
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: const <Widget>[
                               ActividadBellButton(),
                               MenuLateralButton(),

@@ -50,11 +50,7 @@ class HomeQuickAccess extends ConsumerWidget {
 
             if (entries.isEmpty) {
               return Center(
-                child: TextButton.icon(
-                  onPressed: edit,
-                  icon: const Icon(Icons.add),
-                  label: const Text('Añadir acceso'),
-                ),
+                child: _editButton(edit, tooltip: 'Añadir acceso'),
               );
             }
             return Column(
@@ -66,16 +62,19 @@ class HomeQuickAccess extends ConsumerWidget {
                     key: ObjectKey(entries),
                     entries: entries,
                   ),
-                TextButton.icon(
-                  onPressed: edit,
-                  icon: const Icon(Icons.tune),
-                  label: const Text('Editar accesos'),
-                ),
+                _editButton(edit, tooltip: 'Editar accesos'),
               ],
             );
           },
         );
   }
+
+  Widget _editButton(VoidCallback onPressed, {required String tooltip}) =>
+      IconButton(
+        tooltip: tooltip,
+        onPressed: onPressed,
+        icon: const Icon(Icons.edit_outlined),
+      );
 }
 
 class _QuickAccessCarousel extends StatefulWidget {
@@ -115,6 +114,7 @@ class _QuickAccessCarouselState extends State<_QuickAccessCarousel> {
 
   @override
   Widget build(BuildContext context) {
+    final SaveUpColors colors = Theme.of(context).extension<SaveUpColors>()!;
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints constraints) {
         final double width = constraints.maxWidth;
@@ -152,25 +152,22 @@ class _QuickAccessCarouselState extends State<_QuickAccessCarousel> {
                 ),
               ),
             ),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
+            Wrap(
+              alignment: WrapAlignment.center,
               children: <Widget>[
-                IconButton(
-                  tooltip: 'Acceso anterior',
-                  onPressed: _index == 0 ? null : () => _go(_index - 1, width),
-                  icon: const Icon(Icons.chevron_left),
-                ),
-                Semantics(
-                  liveRegion: true,
-                  child: Text('${_index + 1} de ${widget.entries.length}'),
-                ),
-                IconButton(
-                  tooltip: 'Acceso siguiente',
-                  onPressed: _index == widget.entries.length - 1
-                      ? null
-                      : () => _go(_index + 1, width),
-                  icon: const Icon(Icons.chevron_right),
-                ),
+                for (int i = 0; i < widget.entries.length; i++)
+                  Semantics(
+                    selected: i == _index,
+                    child: IconButton(
+                      tooltip: 'Acceso ${i + 1} de ${widget.entries.length}',
+                      onPressed: () => _go(i, width),
+                      icon: Icon(
+                        i == _index ? Icons.circle : Icons.circle_outlined,
+                        size: 10,
+                        color: i == _index ? colors.ink : colors.muted,
+                      ),
+                    ),
+                  ),
               ],
             ),
           ],
