@@ -4,11 +4,7 @@ import '../../../../core/design_system/design_system.dart';
 
 /// Superficie de Inicio con un contorno en el borde superior.
 class HomePanelFrame extends StatelessWidget {
-  const HomePanelFrame({
-    super.key,
-    required this.child,
-    this.top = false,
-  });
+  const HomePanelFrame({super.key, required this.child, this.top = false});
 
   final Widget child;
   final bool top;
@@ -21,7 +17,7 @@ class HomePanelFrame extends StatelessWidget {
       decoration: BoxDecoration(
         color: colors.surfaceAlt,
         borderRadius: top
-            ? const BorderRadius.vertical(top: Radius.circular(AppRadii.xl))
+            ? const BorderRadius.vertical(top: Radius.circular(AppSpacing.xxl))
             : BorderRadius.zero,
         boxShadow: top
             ? <BoxShadow>[
@@ -50,8 +46,8 @@ class _TopOutline extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    const double inset = AppBorders.thin / 2;
-    const double radius = AppRadii.xl;
+    const double inset = AppBorders.regular / 2;
+    const double radius = AppSpacing.xxl;
     const Radius arc = Radius.circular(radius - inset);
     final Path outline = Path()
       ..moveTo(inset, radius)
@@ -63,7 +59,7 @@ class _TopOutline extends CustomPainter {
       Paint()
         ..color = color
         ..style = PaintingStyle.stroke
-        ..strokeWidth = AppBorders.thin,
+        ..strokeWidth = AppBorders.regular,
     );
   }
 

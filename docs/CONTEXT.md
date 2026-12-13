@@ -339,7 +339,8 @@ Un `codigo` desconocido cae en una falla genérica conservando status y `detail`
   (`backend/infra/keepalive-worker/`) y esta capa solo cubre el caso residual.
 - **D18 — Inicio y Movimientos son pantallas distintas.** `/home` muestra el saludo y el saldo
   total centrados con chips de entradas y gastos del mes. El saludo y el monto se compactan al
-  desplazar Inicio. Una tarjeta principal agrupa el resumen de dos columnas y los recientes
+  desplazar Inicio. El saldo compacto permanece anclado y sustituye a la marca al bajar.
+  Una tarjeta principal agrupa el resumen de dos columnas y los recientes
   con «Ver todos». Su superficie ocupa todo el ancho hasta la navegación.
   Una tarjeta debajo muestra el monto libre y el modo de la planificación del mes,
   con acceso directo a Planificación.

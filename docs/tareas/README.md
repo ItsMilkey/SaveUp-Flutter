@@ -83,3 +83,7 @@ tras un arrastre horizontal.
 - [x] [F24 · Visualizar el dinero planificado por categoría](F24-distribucion-planificada.md)
 - [x] [F25 · Crear una tarjeta plegable y un detalle compartido de la guía](F25-guia-presupuesto.md)
 - [x] [F26 · Filtrar la tendencia y mejorar la lectura de Analítica](F26-periodos-analitica.md)
+
+### Próximo · Inicio
+
+- [ ] [F27 · Saldo fijo y accesos rápidos en Inicio](F27-saldo-fijo-accesos-rapidos.md) (plan propuesto)

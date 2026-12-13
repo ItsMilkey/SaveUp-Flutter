@@ -311,7 +311,10 @@ void main() {
     final semantics = tester.ensureSemantics();
     try {
       await tester.pump();
-      expect(find.bySemanticsLabel(r'Entradas · $700.000'), findsOneWidget);
+      expect(
+        find.bySemanticsLabel(r'Entradas · $700.000').hitTestable(),
+        findsOneWidget,
+      );
     } finally {
       semantics.dispose();
     }
@@ -360,6 +363,7 @@ void main() {
     final Finder amount = find.text(r'$1.234.567');
     double amountSize() => tester.widget<Text>(amount).style!.fontSize!;
     expect(amountSize(), 48);
+    expect(find.text('SaveUp'), findsOneWidget);
     expect(tester.getCenter(amount).dx, 180);
     expect(
       tester.getSize(find.byType(TarjetasResumen)).width,
@@ -382,6 +386,11 @@ void main() {
     expect(tester.getBottomLeft(scrollView).dy, 640);
     position.jumpTo(position.maxScrollExtent);
     await tester.pumpAndSettle();
+    expect(amount.hitTestable(), findsOneWidget);
+    expect(amountSize(), 32);
+    expect(find.text('SaveUp'), findsNothing);
+    expect(find.byTooltip('Notificaciones').hitTestable(), findsOneWidget);
+    expect(find.byTooltip('Menú').hitTestable(), findsOneWidget);
     final Finder lastRow = find.ancestor(
       of: find.text('Movimiento 5'),
       matching: find.byType(MovimientoFila),

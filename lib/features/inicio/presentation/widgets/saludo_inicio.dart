@@ -7,9 +7,14 @@ import '../../../auth/presentation/auth_controllers.dart';
 
 /// Saludo personalizado sobre el saldo de Inicio.
 class SaludoInicio extends ConsumerWidget {
-  const SaludoInicio({super.key, required this.fontSize});
+  const SaludoInicio({
+    super.key,
+    required this.fontSize,
+    this.prototype = false,
+  });
 
   final double fontSize;
+  final bool prototype;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -22,23 +27,23 @@ class SaludoInicio extends ConsumerWidget {
       return const SizedBox.shrink();
     }
     final SaveUpColors colors = Theme.of(context).extension<SaveUpColors>()!;
-    return Text.rich(
-      TextSpan(
-        style: AppTypography.text(size: fontSize, color: colors.ink),
-        children: <InlineSpan>[
-          const TextSpan(text: '¡Hola, '),
-          TextSpan(
-            text: nombre,
-            style: AppTypography.text(
-              size: fontSize,
-              color: colors.ink,
-              weight: FontWeight.w700,
-            ),
+    final TextSpan greeting = TextSpan(
+      style: AppTypography.text(size: fontSize, color: colors.ink),
+      children: <InlineSpan>[
+        const TextSpan(text: '¡Hola, '),
+        TextSpan(
+          text: nombre,
+          style: AppTypography.text(
+            size: fontSize,
+            color: colors.ink,
+            weight: FontWeight.w700,
           ),
-          const TextSpan(text: '!'),
-        ],
-      ),
-      textAlign: TextAlign.center,
+        ),
+        const TextSpan(text: '!'),
+      ],
     );
+    return prototype
+        ? RichText(text: greeting, textScaler: MediaQuery.textScalerOf(context))
+        : Text.rich(greeting, textAlign: TextAlign.center);
   }
 }

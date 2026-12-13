@@ -85,17 +85,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     return NeoScaffold(
       backgroundColor: colors.dashboardHeader,
       extendBody: true,
-      appBar: AppBar(
-        title: Text(
-          AppConfig.appName,
-          style: AppTypography.display(size: 20, color: colors.ink),
-        ),
-        centerTitle: true,
-        toolbarHeight: 64,
-        backgroundColor: colors.dashboardHeader,
-        scrolledUnderElevation: 0,
-        actions: const <Widget>[ActividadBellButton(), MenuLateralButton()],
-      ),
       body: RefreshIndicator(
         onRefresh: _refrescar,
         child: CustomScrollView(
@@ -103,28 +92,60 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           slivers: <Widget>[
             SliverLayoutBuilder(
               builder: (BuildContext context, SliverConstraints constraints) {
-                final double collapseOffset = reduceMotion
-                    ? 0
-                    : constraints.scrollOffset.clamp(0.0, _collapseDistance);
-                final double expanded = reduceMotion
-                    ? 0
-                    : 1 - collapseOffset / _collapseDistance;
-                return SliverToBoxAdapter(
-                  child: Padding(
-                    padding: EdgeInsets.fromLTRB(
-                      AppSpacing.lg,
-                      AppSpacing.md + collapseOffset,
-                      AppSpacing.lg,
-                      AppSpacing.lg,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                final double progress =
+                    (constraints.scrollOffset / _collapseDistance).clamp(
+                      0.0,
+                      1.0,
+                    );
+                final bool compact = progress >= 1;
+                final Widget minimum = _HomeBalanceHeader(
+                  estado: estado,
+                  compact: true,
+                  prototypes: true,
+                );
+                return SliverResizingHeader(
+                  minExtentPrototype: minimum,
+                  maxExtentPrototype: _HomeBalanceHeader(
+                    estado: estado,
+                    compact: false,
+                    prototypes: true,
+                    amountSize: reduceMotion ? 32 : 48,
+                  ),
+                  child: ColoredBox(
+                    color: colors.dashboardHeader,
+                    child: Stack(
+                      fit: StackFit.expand,
                       children: <Widget>[
-                        SaludoInicio(fontSize: lerpDouble(14, 22, expanded)!),
-                        const SizedBox(height: AppSpacing.sm),
-                        TarjetaSaldoTotal(
-                          estado: estado,
-                          amountSize: lerpDouble(32, 48, expanded)!,
+                        ClipRect(
+                          child: OverflowBox(
+                            alignment: Alignment.bottomCenter,
+                            maxHeight: double.infinity,
+                            child: _HomeBalanceHeader(
+                              estado: estado,
+                              compact: compact,
+                              amountSize: reduceMotion
+                                  ? 32
+                                  : lerpDouble(48, 32, progress)!,
+                              greetingSize: reduceMotion
+                                  ? 14
+                                  : lerpDouble(22, 14, progress)!,
+                            ),
+                          ),
+                        ),
+                        Positioned(
+                          top: MediaQuery.paddingOf(context).top,
+                          left: 0,
+                          right: 0,
+                          height: 56,
+                          child: Row(
+                            mainAxisAlignment: compact
+                                ? MainAxisAlignment.spaceBetween
+                                : MainAxisAlignment.end,
+                            children: const <Widget>[
+                              ActividadBellButton(),
+                              MenuLateralButton(),
+                            ],
+                          ),
                         ),
                       ],
                     ),
@@ -163,9 +184,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             SliverLayoutBuilder(
               builder: (BuildContext context, SliverConstraints constraints) {
                 // Los estados con poco contenido también permiten plegar el saldo.
-                final double minimumScroll = reduceMotion
-                    ? 0
-                    : _collapseDistance;
+                const double minimumScroll = _collapseDistance;
                 // El último movimiento puede desplazarse por encima de ambos
                 // controles, aunque el listado se pinte por debajo de ellos.
                 final double controlsInset = MediaQuery.paddingOf(context)
@@ -187,6 +206,86 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         top: false,
         child: NuevoMovimientoFooter(onPressed: _nuevoMovimiento),
       ),
+    );
+  }
+}
+
+class _HomeBalanceHeader extends StatelessWidget {
+  const _HomeBalanceHeader({
+    required this.estado,
+    required this.compact,
+    this.prototypes = false,
+    this.amountSize = 32,
+    this.greetingSize = 22,
+  });
+
+  final MovimientosState estado;
+  final bool compact;
+  final bool prototypes;
+  final double amountSize;
+  final double greetingSize;
+
+  @override
+  Widget build(BuildContext context) {
+    final SaveUpColors colors = Theme.of(context).extension<SaveUpColors>()!;
+    final Widget balance = TarjetaSaldoTotal(
+      estado: estado,
+      amountSize: amountSize,
+      compact: compact,
+      prototype: prototypes,
+    );
+    return SafeArea(
+      bottom: false,
+      child: compact
+          ? Padding(
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+              child: Row(
+                children: <Widget>[
+                  const SizedBox(width: 52, height: 48),
+                  Expanded(child: balance),
+                  const SizedBox(width: 52, height: 48),
+                ],
+              ),
+            )
+          : Column(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                SizedBox(
+                  height: 64,
+                  child: prototypes
+                      ? null
+                      : Center(
+                          child: Text(
+                            AppConfig.appName,
+                            style: AppTypography.display(
+                              size: 20,
+                              color: colors.ink,
+                            ),
+                          ),
+                        ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.lg,
+                    AppSpacing.md,
+                    AppSpacing.lg,
+                    AppSpacing.lg,
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      SaludoInicio(
+                        fontSize: greetingSize,
+                        prototype: prototypes,
+                      ),
+                      const SizedBox(height: AppSpacing.sm),
+                      balance,
+                    ],
+                  ),
+                ),
+              ],
+            ),
     );
   }
 }

@@ -18,10 +18,14 @@ class TarjetaSaldoTotal extends ConsumerWidget {
     super.key,
     required this.estado,
     required this.amountSize,
+    this.compact = false,
+    this.prototype = false,
   });
 
   final MovimientosState estado;
   final double amountSize;
+  final bool compact;
+  final bool prototype;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -44,15 +48,26 @@ class TarjetaSaldoTotal extends ConsumerWidget {
             ),
           ),
           const SizedBox(width: AppSpacing.sm),
-          NeoButton(
-            label: 'Reintentar',
-            variant: NeoButtonVariant.ghost,
-            onPressed: () => ref.read(movimientosProvider.notifier).refrescar(),
-          ),
+          if (compact)
+            NeoIconButton(
+              icon: Icons.refresh,
+              tooltip: 'Reintentar saldo',
+              variant: NeoIconButtonVariant.ghost,
+              onPressed: () =>
+                  ref.read(movimientosProvider.notifier).refrescar(),
+            )
+          else
+            NeoButton(
+              label: 'Reintentar',
+              variant: NeoButtonVariant.ghost,
+              onPressed: () =>
+                  ref.read(movimientosProvider.notifier).refrescar(),
+            ),
         ],
       );
     } else if (estado.cargandoSaldo || saldo == null) {
       content = Column(
+        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
           LinearProgressIndicator(
@@ -76,14 +91,15 @@ class TarjetaSaldoTotal extends ConsumerWidget {
           ? null
           : estadoResumen.asData?.value.calculo.resumen;
       content = Column(
+        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.center,
         children: <Widget>[
-          Text(
+          _amountText(
             Money.formatClp(saldo),
-            textAlign: TextAlign.center,
-            style: AppTypography.display(size: amountSize, color: colors.ink),
+            AppTypography.display(size: amountSize, color: colors.ink),
+            context,
           ),
-          if (resumen != null) ...<Widget>[
+          if (!compact && resumen != null) ...<Widget>[
             const SizedBox(height: AppSpacing.xs),
             Wrap(
               alignment: WrapAlignment.center,
@@ -110,27 +126,41 @@ class TarjetaSaldoTotal extends ConsumerWidget {
     }
 
     return Column(
+      mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: <Widget>[
-            Icon(Icons.account_balance_wallet, color: colors.ink),
-            const SizedBox(width: AppSpacing.sm),
-            Flexible(
-              child: Text(
-                'Saldo total',
-                textAlign: TextAlign.center,
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
+        if (compact)
+          _amountText('Saldo total', theme.textTheme.bodySmall!, context)
+        else
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: <Widget>[
+              Icon(Icons.account_balance_wallet, color: colors.ink),
+              const SizedBox(width: AppSpacing.sm),
+              Flexible(
+                child: _amountText(
+                  'Saldo total',
+                  theme.textTheme.titleMedium!.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                  context,
                 ),
               ),
-            ),
-          ],
-        ),
+            ],
+          ),
         const SizedBox(height: AppSpacing.xs),
         content,
       ],
     );
+  }
+
+  Widget _amountText(String value, TextStyle style, BuildContext context) {
+    return prototype
+        ? RichText(
+            text: TextSpan(text: value, style: style),
+            textAlign: TextAlign.center,
+            textScaler: MediaQuery.textScalerOf(context),
+          )
+        : Text(value, style: style, textAlign: TextAlign.center);
   }
 }
 
