@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:saveup_app/core/network/token_store.dart';
 import 'package:saveup_app/core/time/calendar_date.dart';
 import 'package:saveup_app/features/inicio/presentation/widgets/movimientos_recientes.dart';
+import 'package:saveup_app/features/inicio/data/quick_access_preferences.dart';
 import 'package:saveup_app/features/inicio/presentation/widgets/tarjetas_resumen.dart';
 import 'package:saveup_app/features/metas/domain/meta_ahorro.dart';
 import 'package:saveup_app/features/movimientos/presentation/widgets/movimiento_fila.dart';
@@ -118,9 +119,11 @@ void main() {
 
   late FakeHttpAdapter adapter;
   late InMemoryTokenStore tokenStore;
+  late InMemoryQuickAccessPreferences quickAccessPreferences;
 
   setUp(() {
     adapter = FakeHttpAdapter();
+    quickAccessPreferences = InMemoryQuickAccessPreferences();
     tokenStore = InMemoryTokenStore();
     tokenStore.save(token: 'jwt.vigente', refreshToken: 'refresh.vigente');
   });
@@ -183,7 +186,13 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    await tester.pumpWidget(testApp(adapter: adapter, tokenStore: tokenStore));
+    await tester.pumpWidget(
+      testApp(
+        adapter: adapter,
+        tokenStore: tokenStore,
+        quickAccessPreferences: quickAccessPreferences,
+      ),
+    );
     await tester.pumpAndSettle();
   }
 
@@ -324,12 +333,6 @@ void main() {
     expect(find.text('Saldo total'), findsOneWidget);
     expect(find.text(r'$1.234.567'), findsOneWidget);
 
-    // Meta destacada: gana la fecha límite futura más próxima.
-    expect(find.text('Viaje a Japón'), findsOneWidget);
-    expect(find.text('Viaje vencido'), findsNothing);
-    expect(find.text(r'$250.000'), findsOneWidget);
-    expect(find.text(r'17 % · de $1.500.000'), findsOneWidget);
-
     // Ingresos del mes desde `resumen.ingresoReal`.
     expect(find.text('Ingresos del mes'), findsOneWidget);
     expect(
@@ -402,87 +405,63 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('sin metas: estado vacío de la tarjeta y el resto carga', (
-    WidgetTester tester,
-  ) async {
-    adapter.handler = inicio(
-      plan: () => planResumenResponse(ingresoReal: 700000),
+  testWidgets('una meta configurada conserva su estado vacío', (tester) async {
+    await quickAccessPreferences.write(
+      meBody()['rut']! as String,
+      <QuickAccess>[(type: QuickAccessType.goal, goalId: null)],
     );
+    adapter.handler = inicio();
 
     await abrirInicio(tester);
 
     expect(find.text('Meta de ahorro'), findsOneWidget);
     expect(find.text('Sin meta todavía'), findsOneWidget);
-    // Una tarjeta vacía no impide que la otra muestre su dato.
-    expect(
-      find.descendant(
-        of: find.byType(TarjetasResumen),
-        matching: find.text(r'$700.000'),
-      ),
-      findsOneWidget,
-    );
   });
 
-  testWidgets('el error de metas no rompe la tarjeta de ingresos', (
-    WidgetTester tester,
-  ) async {
-    int consultasMetas = 0;
-    adapter.handler = (RequestOptions options) async {
-      if (options.path.endsWith('/metas/me')) {
-        consultasMetas += 1;
-        return problemResponse('ERROR_INTERNO', statusCode: 500);
-      }
-      return inicio(plan: () => planResumenResponse(ingresoReal: 700000))(
-        options,
-      );
-    };
-
-    await abrirInicio(tester);
-
-    expect(find.text('Reintentar'), findsOneWidget);
-    expect(
-      find.descendant(
-        of: find.byType(TarjetasResumen),
-        matching: find.text(r'$700.000'),
-      ),
-      findsOneWidget,
-    );
-
-    // Reintentar vuelve a consultar; el error persiste y la otra tarjeta sigue.
-    final int antes = consultasMetas;
-    await tester.tap(find.text('Reintentar'));
-    await tester.pumpAndSettle();
-    expect(consultasMetas, greaterThan(antes));
-    expect(find.text('Reintentar'), findsOneWidget);
-    expect(
-      find.descendant(
-        of: find.byType(TarjetasResumen),
-        matching: find.text(r'$700.000'),
-      ),
-      findsOneWidget,
-    );
-  });
-
-  testWidgets('el error del plan no rompe la tarjeta de metas', (
+  testWidgets('el editor guarda una meta elegida y habilita el carrusel', (
     WidgetTester tester,
   ) async {
     adapter.handler = inicio(
       metas: () => jsonResponse(<Object?>[
-        metaJson(
-          id: 2,
-          nombre: 'Viaje a Japón',
-          montoObjetivo: 1500000,
-          fechaLimite: '2027-06-30',
-          montoActual: 250000,
-        ),
+        metaJson(id: 4, nombre: 'Viaje elegido', montoActual: 2500),
       ]),
-      plan: () => problemResponse('ERROR_INTERNO', statusCode: 500),
+      plan: () =>
+          planResumenResponse(ingresoReal: 700000, gastoRealTotal: 25000),
     );
 
     await abrirInicio(tester);
+    expect(find.text('Ingresos del mes'), findsOneWidget);
+    expect(find.text('Gastos del mes'), findsOneWidget);
+    expect(find.byTooltip('Acceso siguiente'), findsNothing);
 
-    expect(find.text('Reintentar'), findsOneWidget);
-    expect(find.text('Viaje a Japón'), findsOneWidget);
+    await tester.tap(find.text('Editar accesos'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Añadir acceso'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Viaje elegido'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Guardar'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('1 de 2'), findsOneWidget);
+    await tester.tap(find.byTooltip('Acceso siguiente'));
+    await tester.pumpAndSettle();
+    expect(find.text('2 de 2'), findsOneWidget);
+    expect(find.text('Viaje elegido').hitTestable(), findsOneWidget);
+    final String account = meBody()['rut']! as String;
+    expect((await quickAccessPreferences.read(account)).last.goalId, 4);
+    expect(
+      await quickAccessPreferences.read('otra cuenta'),
+      defaultQuickAccesses,
+    );
+
+    await tester.tap(find.text('Editar accesos'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Quitar acceso 2'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cancelar'));
+    await tester.pumpAndSettle();
+    expect((await quickAccessPreferences.read(account)), hasLength(2));
   });
 
   testWidgets('«Ver todos» abre el listado completo de movimientos', (

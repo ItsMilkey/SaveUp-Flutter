@@ -15,6 +15,7 @@ import '../../../metas/domain/meta_ahorro.dart';
 import '../../../metas/presentation/controllers/metas_controller.dart';
 import '../../../presupuesto/domain/plan_mensual.dart';
 import '../../../presupuesto/presentation/controllers/resumen_mes_controller.dart';
+import '../../data/quick_access_preferences.dart';
 
 /// Meta de ahorro destacada para Inicio (D-C).
 ///
@@ -50,39 +51,37 @@ CalendarDate _hoy() {
   return CalendarDate(ahora.year, ahora.month, ahora.day);
 }
 
-/// Tarjeta de resumen de Inicio: meta de ahorro destacada e ingresos del mes.
-///
-/// Cada columna resuelve su propio estado (cargando / error con reintento /
-/// vacío) para que una petición caída no tumbe a la otra.
+/// Superficie adaptable para una ficha del mes o una meta seleccionada.
 class TarjetasResumen extends StatelessWidget {
-  const TarjetasResumen({super.key});
+  const TarjetasResumen({super.key, required this.entry});
+
+  final QuickAccess entry;
 
   @override
   Widget build(BuildContext context) {
-    return const NeoSurface(
+    return NeoSurface(
       padding: EdgeInsets.zero,
       density: AppDensity.list,
-      child: IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+      child: switch (entry.type) {
+        QuickAccessType.goal => _TarjetaMeta(goalId: entry.goalId),
+        QuickAccessType.income => const _TarjetaImporte(expenses: false),
+        QuickAccessType.expenses => const _TarjetaImporte(expenses: true),
+        QuickAccessType.monthly => const Wrap(
+          spacing: AppSpacing.xs,
           children: <Widget>[
-            Expanded(child: _TarjetaMeta()),
-            VerticalDivider(
-              width: AppBorders.thin,
-              thickness: AppBorders.thin,
-              indent: AppSpacing.sm,
-              endIndent: AppSpacing.sm,
-            ),
-            Expanded(child: _TarjetaIngresos()),
+            _TarjetaImporte(expenses: false),
+            _TarjetaImporte(expenses: true),
           ],
         ),
-      ),
+      },
     );
   }
 }
 
 class _TarjetaMeta extends ConsumerWidget {
-  const _TarjetaMeta();
+  const _TarjetaMeta({required this.goalId});
+
+  final int? goalId;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -106,7 +105,9 @@ class _TarjetaMeta extends ConsumerWidget {
         ),
       ),
       data: (List<MetaAhorro> lista) {
-        final MetaAhorro? meta = metaDestacada(lista, _hoy());
+        final MetaAhorro? meta = goalId == null
+            ? metaDestacada(lista, _hoy())
+            : lista.where((MetaAhorro meta) => meta.id == goalId).firstOrNull;
         if (meta == null) {
           return _SummaryColumn(
             label: 'Meta de ahorro',
@@ -114,7 +115,9 @@ class _TarjetaMeta extends ConsumerWidget {
             accent: colors.tertiary,
             onTap: () => context.go(AppRoutes.metas),
             value: Text(
-              'Sin meta todavía',
+              goalId == null
+                  ? 'Sin meta todavía'
+                  : 'Meta no disponible. Edita este acceso.',
               style: Theme.of(context).textTheme.bodySmall,
             ),
           );
@@ -176,39 +179,48 @@ class _TarjetaMeta extends ConsumerWidget {
   }
 }
 
-class _TarjetaIngresos extends ConsumerWidget {
-  const _TarjetaIngresos();
+class _TarjetaImporte extends ConsumerWidget {
+  const _TarjetaImporte({required this.expenses});
+
+  final bool expenses;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final SaveUpColors colors = Theme.of(context).extension<SaveUpColors>()!;
     final AsyncValue<PlanMensual> resumen = ref.watch(resumenMesProvider);
 
+    final String label = expenses ? 'Gastos del mes' : 'Ingresos del mes';
+    final IconData icon = expenses ? Icons.south_east : Icons.payments_outlined;
+    final Color accent = expenses ? colors.danger : colors.success;
+
     return resumen.when(
       loading: () => _SummaryColumn(
-        label: 'Ingresos del mes',
-        icon: Icons.payments_outlined,
-        accent: colors.success,
+        label: label,
+        icon: icon,
+        accent: accent,
         value: const _ValorCargando(),
       ),
       error: (Object error, StackTrace _) => _SummaryColumn(
-        label: 'Ingresos del mes',
-        icon: Icons.payments_outlined,
-        accent: colors.success,
+        label: label,
+        icon: icon,
+        accent: accent,
         value: _ValorError(
           failure: error is AppFailure ? error : const UnknownFailure(),
           onRetry: () => ref.invalidate(resumenMesProvider),
         ),
       ),
       data: (PlanMensual plan) => _SummaryColumn(
-        label: 'Ingresos del mes',
-        icon: Icons.payments_outlined,
-        accent: colors.success,
+        onTap: () => context.push<void>(AppRoutes.movimientos),
+        label: label,
+        icon: icon,
+        accent: accent,
         value: NeoMoneyText(
-          amount: plan.calculo.resumen.ingresoReal,
+          amount: expenses
+              ? plan.calculo.resumen.gastoRealTotal
+              : plan.calculo.resumen.ingresoReal,
           size: NeoMoneySize.body,
           maxLines: null,
-          tone: NeoMoneyTone.income,
+          tone: expenses ? NeoMoneyTone.expense : NeoMoneyTone.income,
         ),
       ),
     );
@@ -230,7 +242,10 @@ class _ValorCargando extends StatelessWidget {
         ),
         const SizedBox(width: AppSpacing.sm),
         Expanded(
-          child: Text('Cargando…', style: Theme.of(context).textTheme.bodySmall),
+          child: Text(
+            'Cargando…',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
         ),
       ],
     );
@@ -293,6 +308,7 @@ class _SummaryColumn extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Row(
+            mainAxisSize: MainAxisSize.min,
             children: <Widget>[
               DecoratedBox(
                 decoration: BoxDecoration(
@@ -305,12 +321,11 @@ class _SummaryColumn extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: AppSpacing.sm),
-              Expanded(
+              Flexible(
                 child: Text(
                   label,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
+                  style: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(fontWeight: FontWeight.w700),
                 ),
               ),
             ],

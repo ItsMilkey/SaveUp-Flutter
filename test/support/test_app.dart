@@ -11,6 +11,8 @@ import 'package:saveup_app/core/time/business_month.dart';
 import 'package:saveup_app/features/app_version/data/app_version_sources.dart';
 import 'package:saveup_app/features/app_version/domain/app_platform.dart';
 
+import 'package:saveup_app/features/inicio/data/quick_access_preferences.dart';
+
 import 'fake_http_adapter.dart';
 
 const String baseUrl = 'http://localhost:8080/api/v1';
@@ -21,9 +23,13 @@ ProviderScope testApp({
   required FakeHttpAdapter adapter,
   required InMemoryTokenStore tokenStore,
   SessionEvents? sessionEvents,
+  QuickAccessPreferences? quickAccessPreferences,
 }) {
   return ProviderScope(
     overrides: [
+      quickAccessPreferencesProvider.overrideWithValue(
+        quickAccessPreferences ?? InMemoryQuickAccessPreferences(),
+      ),
       dioProvider.overrideWith(
         (Ref ref) =>
             Dio(BaseOptions(baseUrl: baseUrl))..httpClientAdapter = adapter,
@@ -119,3 +125,16 @@ ResponseBody planResumenResponse({
   'grupos': <Object?>[],
   'avisos': <Object?>[],
 });
+
+class InMemoryQuickAccessPreferences implements QuickAccessPreferences {
+  final Map<String, List<QuickAccess>> entries = <String, List<QuickAccess>>{};
+
+  @override
+  Future<List<QuickAccess>> read(String account) async =>
+      entries[account] ?? defaultQuickAccesses;
+
+  @override
+  Future<void> write(String account, List<QuickAccess> entries) async {
+    this.entries[account] = List<QuickAccess>.unmodifiable(entries);
+  }
+}

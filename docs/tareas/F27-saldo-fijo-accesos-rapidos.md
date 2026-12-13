@@ -1,6 +1,6 @@
 # F27 · Saldo fijo y accesos rápidos en Inicio
 
-Estado · Etapa 1 implementada y verificada en Android con API local. Las etapas 2–7 quedan planificadas. Alcance inicial · Frontend Flutter.
+Estado · Etapas 1 y 2 implementadas y verificadas en Android con API local. Las etapas 3–7 quedan planificadas. Alcance inicial · Frontend Flutter.
 
 ## Punto de partida
 

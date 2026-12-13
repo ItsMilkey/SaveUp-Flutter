@@ -21,7 +21,7 @@ import 'widgets/movimientos_recientes.dart';
 import 'widgets/resumen_planificacion_card.dart';
 import 'widgets/saludo_inicio.dart';
 import 'widgets/tarjeta_saldo_total.dart';
-import 'widgets/tarjetas_resumen.dart';
+import 'widgets/home_quick_access.dart';
 
 /// Inicio real de la app (`/home`, D18).
 ///
@@ -170,7 +170,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         padding: EdgeInsets.symmetric(
                           horizontal: AppSpacing.md,
                         ),
-                        child: TarjetasResumen(),
+                        child: HomeQuickAccess(),
                       ),
                       const SizedBox(height: AppSpacing.lg),
                       MovimientosRecientes(estado: estado),
