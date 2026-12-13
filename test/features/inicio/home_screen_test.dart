@@ -408,7 +408,7 @@ void main() {
   testWidgets('una meta configurada conserva su estado vacío', (tester) async {
     await quickAccessPreferences.write(
       meBody()['rut']! as String,
-      <QuickAccess>[(type: QuickAccessType.goal, goalId: null)],
+      <QuickAccess>[quickAccess(QuickAccessType.goal)],
     );
     adapter.handler = inicio();
 
@@ -449,7 +449,7 @@ void main() {
     expect(find.text('2 de 2'), findsOneWidget);
     expect(find.text('Viaje elegido').hitTestable(), findsOneWidget);
     final String account = meBody()['rut']! as String;
-    expect((await quickAccessPreferences.read(account)).last.goalId, 4);
+    expect((await quickAccessPreferences.read(account)).last.resourceId, 4);
     expect(
       await quickAccessPreferences.read('otra cuenta'),
       defaultQuickAccesses,
@@ -462,6 +462,86 @@ void main() {
     await tester.tap(find.text('Cancelar'));
     await tester.pumpAndSettle();
     expect((await quickAccessPreferences.read(account)), hasLength(2));
+  });
+
+  testWidgets('guardar un grupo muestra el real y planificado de su ID', (
+    WidgetTester tester,
+  ) async {
+    adapter.handler = inicio(
+      plan: () => planResumenResponse(
+        existe: true,
+        grupos: <Map<String, Object?>>[
+          <String, Object?>{
+            'id': 3,
+            'nombre': 'Gastos fijos de prueba',
+            'orden': 1,
+            'planificado': 12500,
+            'real': 2500,
+            'partidaIds': <int>[],
+          },
+        ],
+      ),
+    );
+    await abrirInicio(tester);
+    Future<void> tap(String label) async {
+      await tester.tap(find.text(label).hitTestable().last);
+      await tester.pumpAndSettle();
+    }
+
+    await tap('Editar accesos');
+    await tap('Añadir acceso');
+    await tap('Planificación');
+    await tap('Grupo del plan');
+    await tap('Gastos fijos de prueba');
+    await tap('Guardar');
+    await tester.tap(find.byTooltip('Acceso siguiente'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Gastos fijos de prueba').hitTestable(), findsOneWidget);
+    expect(find.text(r'Usado · $2.500').hitTestable(), findsOneWidget);
+    expect(find.text(r'Planificado · $12.500').hitTestable(), findsOneWidget);
+    expect(
+      (await quickAccessPreferences.read(meBody()['rut']! as String)).last,
+      quickAccess(QuickAccessType.planGroup, resourceId: 3),
+    );
+  });
+
+  testWidgets('una partida de otro mes no se sustituye aunque coincida el ID', (
+    WidgetTester tester,
+  ) async {
+    await quickAccessPreferences.write(
+      meBody()['rut']! as String,
+      <QuickAccess>[
+        quickAccess(QuickAccessType.planItem, resourceId: 9, month: '2020-01'),
+      ],
+    );
+    adapter.handler = inicio(
+      plan: () => planResumenResponse(
+        existe: true,
+        partidas: <Map<String, Object?>>[
+          <String, Object?>{
+            'id': 9,
+            'nombre': 'Partida de otro mes',
+            'categoriaId': 4,
+            'categoriaCodigo': 'VIVIENDA_SUMINISTROS',
+            'montoPlanificado': 12500,
+            'real': 0,
+            'diferencia': 12500,
+            'estado': 'BAJO_EL_PLAN',
+            'orden': 1,
+            'actualizadoEn': '2026-12-08T00:00:00Z',
+          },
+        ],
+      ),
+    );
+
+    await abrirInicio(tester);
+
+    expect(
+      find.text('No disponible este mes. Elige otro acceso.'),
+      findsOneWidget,
+    );
+    expect(find.text('Partida de otro mes'), findsNothing);
   });
 
   testWidgets('«Ver todos» abre el listado completo de movimientos', (

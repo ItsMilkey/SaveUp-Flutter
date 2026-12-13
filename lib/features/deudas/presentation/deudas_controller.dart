@@ -5,6 +5,7 @@ import '../../../core/errors/app_failure.dart';
 import '../../../core/errors/failure_messages.dart';
 import '../../../core/time/business_month.dart';
 import '../../../core/time/calendar_date.dart';
+import '../../auth/presentation/auth_controllers.dart';
 import '../../movimientos/presentation/movimientos_controller.dart';
 import '../../presupuesto/data/dio_plan_mensual_repository.dart';
 import '../data/dio_deudas_repository.dart';
@@ -24,6 +25,7 @@ final AsyncNotifierProvider<DeudasController, List<Deuda>> deudasProvider =
 class DeudasController extends AsyncNotifier<List<Deuda>> {
   @override
   Future<List<Deuda>> build() {
+    ref.watch(authSessionProvider);
     return ref.read(deudasRepositoryProvider).listar();
   }
 

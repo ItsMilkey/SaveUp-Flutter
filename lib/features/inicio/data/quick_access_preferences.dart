@@ -3,13 +3,33 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-enum QuickAccessType { monthly, income, expenses, goal }
+enum QuickAccessType {
+  monthly,
+  income,
+  expenses,
+  goal,
+  debt,
+  planFree,
+  planMargin,
+  planBudget,
+  planGroup,
+  planItem;
 
-typedef QuickAccess = ({QuickAccessType type, int? goalId});
+  bool get needsResource =>
+      this == debt || this == planGroup || this == planItem;
+}
+
+typedef QuickAccess = ({QuickAccessType type, int? resourceId, String? month});
+
+QuickAccess quickAccess(
+  QuickAccessType type, {
+  int? resourceId,
+  String? month,
+}) => (type: type, resourceId: resourceId, month: month);
 
 const int maxQuickAccesses = 5;
 const List<QuickAccess> defaultQuickAccesses = <QuickAccess>[
-  (type: QuickAccessType.monthly, goalId: null),
+  (type: QuickAccessType.monthly, resourceId: null, month: null),
 ];
 
 class QuickAccessPreferences {
@@ -42,13 +62,19 @@ class QuickAccessPreferences {
   }
 
   Iterable<QuickAccess> _decode(Map<String, Object?> item) sync* {
-    final Object? goal = item['goalId'];
+    final Object? id = item['resourceId'] ?? item['goalId'];
+    final Object? month = item['month'];
     for (final QuickAccessType type in QuickAccessType.values) {
       if (item['type'] == type.name) {
-        yield (
-          type: type,
-          goalId: type == QuickAccessType.goal && goal is int ? goal : null,
-        );
+        if (!type.needsResource || id is int) {
+          yield quickAccess(
+            type,
+            resourceId: id is int ? id : null,
+            month: month is String && type == QuickAccessType.planItem
+                ? month
+                : null,
+          );
+        }
         return;
       }
     }
@@ -59,7 +85,11 @@ class QuickAccessPreferences {
       _key(account),
       jsonEncode(<Object?>[
         for (final QuickAccess entry in entries.take(maxQuickAccesses))
-          <String, Object?>{'type': entry.type.name, 'goalId': entry.goalId},
+          <String, Object?>{
+            'type': entry.type.name,
+            'resourceId': entry.resourceId,
+            if (entry.month != null) 'month': entry.month,
+          },
       ]),
     );
   }

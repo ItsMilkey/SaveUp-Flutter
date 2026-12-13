@@ -11,10 +11,14 @@ import '../../../../core/errors/failure_messages.dart';
 import '../../../../core/money/money.dart';
 import '../../../../core/time/calendar_date.dart';
 import '../../../../core/time/time_zones.dart';
+import '../../../deudas/domain/deuda.dart';
+import '../../../deudas/presentation/deudas_controller.dart';
 import '../../../metas/domain/meta_ahorro.dart';
 import '../../../metas/presentation/controllers/metas_controller.dart';
+import '../../../presupuesto/domain/plan_calculo.dart';
 import '../../../presupuesto/domain/plan_mensual.dart';
 import '../../../presupuesto/presentation/controllers/resumen_mes_controller.dart';
+import '../../../presupuesto/presentation/plan_labels.dart';
 import '../../data/quick_access_preferences.dart';
 
 /// Meta de ahorro destacada para Inicio (D-C).
@@ -63,9 +67,15 @@ class TarjetasResumen extends StatelessWidget {
       padding: EdgeInsets.zero,
       density: AppDensity.list,
       child: switch (entry.type) {
-        QuickAccessType.goal => _TarjetaMeta(goalId: entry.goalId),
+        QuickAccessType.goal => _TarjetaMeta(goalId: entry.resourceId),
         QuickAccessType.income => const _TarjetaImporte(expenses: false),
         QuickAccessType.expenses => const _TarjetaImporte(expenses: true),
+        QuickAccessType.debt => _TarjetaDeuda(id: entry.resourceId!),
+        QuickAccessType.planFree ||
+        QuickAccessType.planMargin ||
+        QuickAccessType.planBudget ||
+        QuickAccessType.planGroup ||
+        QuickAccessType.planItem => _TarjetaPlan(entry: entry),
         QuickAccessType.monthly => const Wrap(
           spacing: AppSpacing.xs,
           children: <Widget>[
@@ -222,6 +232,142 @@ class _TarjetaImporte extends ConsumerWidget {
           maxLines: null,
           tone: expenses ? NeoMoneyTone.expense : NeoMoneyTone.income,
         ),
+      ),
+    );
+  }
+}
+
+class _TarjetaDeuda extends ConsumerWidget {
+  const _TarjetaDeuda({required this.id});
+
+  final int id;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final SaveUpColors colors = Theme.of(context).extension<SaveUpColors>()!;
+    final AsyncValue<List<Deuda>> debts = ref.watch(deudasProvider);
+    final Deuda? debt = debts.value
+        ?.where((Deuda item) => item.id == id)
+        .firstOrNull;
+    return _SummaryColumn(
+      label: debt?.nombre ?? 'Deuda',
+      icon: Icons.account_balance_wallet_outlined,
+      accent: colors.warning,
+      onTap: debt == null
+          ? null
+          : () => context.push<void>(AppRoutes.deudaDetalle(id)),
+      value: debts.when(
+        loading: () => const _ValorCargando(),
+        error: (Object error, _) => _ValorError(
+          failure: error is AppFailure ? error : const UnknownFailure(),
+          onRetry: () => ref.invalidate(deudasProvider),
+        ),
+        data: (_) => debt == null
+            ? const Text('Deuda no disponible. Elige otro acceso.')
+            : Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text('Pendiente · ${Money.formatClp(debt.montoRestante)}'),
+                  if (debt.proximaCuotaMontoPendiente case final Decimal cuota)
+                    Text('Próxima cuota · ${Money.formatClp(cuota)}'),
+                  if (debt.proximaFechaVencimiento case final fecha?)
+                    Text('Vence · $fecha'),
+                ],
+              ),
+      ),
+    );
+  }
+}
+
+class _TarjetaPlan extends ConsumerWidget {
+  const _TarjetaPlan({required this.entry});
+
+  final QuickAccess entry;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final SaveUpColors colors = Theme.of(context).extension<SaveUpColors>()!;
+    final AsyncValue<PlanMensual> state = ref.watch(resumenMesProvider);
+    final PlanMensual? plan = state.value;
+    final GrupoResultado? group = entry.type == QuickAccessType.planGroup
+        ? plan?.grupos
+              .where((GrupoResultado group) => group.id == entry.resourceId)
+              .firstOrNull
+        : null;
+    final PartidaPlan? item =
+        entry.type == QuickAccessType.planItem &&
+            plan != null &&
+            plan.mes == entry.month
+        ? plan.partida(entry.resourceId!)
+        : null;
+    return _SummaryColumn(
+      label:
+          group?.nombre ??
+          item?.nombre ??
+          switch (entry.type) {
+            QuickAccessType.planFree => 'Libre del plan',
+            QuickAccessType.planMargin => 'Margen de seguridad',
+            QuickAccessType.planBudget => 'Total planificado',
+            QuickAccessType.planGroup => 'Grupo del plan',
+            _ => 'Partida del plan',
+          },
+      icon: Icons.calendar_month_outlined,
+      accent: colors.secondary,
+      onTap: () => context.go(AppRoutes.plan),
+      value: state.when(
+        loading: () => const _ValorCargando(),
+        error: (Object error, _) => _ValorError(
+          failure: error is AppFailure ? error : const UnknownFailure(),
+          onRetry: () => ref.invalidate(resumenMesProvider),
+        ),
+        data: (PlanMensual plan) {
+          if (entry.type.needsResource) {
+            final Decimal? used = group?.real ?? item?.real;
+            final Decimal? planned =
+                group?.planificado ?? item?.montoPlanificado;
+            if (used == null || planned == null) {
+              return const Text('No disponible este mes. Elige otro acceso.');
+            }
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text('Usado · ${Money.formatClp(used)}'),
+                Text('Planificado · ${Money.formatClp(planned)}'),
+                if (item != null) Text(estadoPlanLabel(item.estado)),
+              ],
+            );
+          }
+
+          if (!plan.existe) {
+            return const Text('Sin planificación este mes');
+          }
+          final ResumenCalculado summary = plan.calculo.resumen;
+          final String? value = switch (entry.type) {
+            QuickAccessType.planFree =>
+              summary.remanenteLibre == null
+                  ? null
+                  : Money.formatClp(summary.remanenteLibre!),
+            QuickAccessType.planMargin =>
+              summary.margenSeguridadPct == null
+                  ? null
+                  : '${summary.margenSeguridadPct} %',
+            _ => Money.formatClp(summary.planificadoTotal),
+          };
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(value ?? 'No disponible'),
+              if (entry.type != QuickAccessType.planBudget)
+                Text(
+                  modoPlanLabel(plan.modo),
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+            ],
+          );
+        },
       ),
     );
   }

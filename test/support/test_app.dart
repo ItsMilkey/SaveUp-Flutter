@@ -98,6 +98,8 @@ ResponseBody planResumenResponse({
   String modo = 'INGRESO_REFERENCIA',
   num? saldoActual,
   num? libre,
+  List<Map<String, Object?>> grupos = const <Map<String, Object?>>[],
+  List<Map<String, Object?>> partidas = const <Map<String, Object?>>[],
 }) => jsonResponse(<String, Object?>{
   'mes': BusinessMonth.fromInstant(DateTime.now()).toString(),
   'existe': existe,
@@ -120,9 +122,9 @@ ResponseBody planResumenResponse({
     },
   },
   'porCategoria': <Object?>[],
-  'partidas': <Object?>[],
+  'partidas': partidas,
   'repartoPorTipo': <Object?>[],
-  'grupos': <Object?>[],
+  'grupos': grupos,
   'avisos': <Object?>[],
 });
 
